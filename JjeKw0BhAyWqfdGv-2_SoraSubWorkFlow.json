@@ -1,0 +1,826 @@
+{
+  "name": "2 - SoraSubWorkFlow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 11
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        -32
+      ],
+      "id": "781ee884-58ec-4172-92a2-2cde74ad80ae",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c69da39-024b-4d6d-b3ad-09c365ab921f",
+              "name": "What is you ideaa.",
+              "value": "\"One n8n node explained.\"",
+              "type": "string"
+            },
+            {
+              "id": "fbf5f568-c7e4-4092-aa7e-0b888c3eb9d4",
+              "name": "Sample promt",
+              "value": "\"Detailed explanation of http node in n8n.\"",
+              "type": "string"
+            },
+            {
+              "id": "f6ab45e3-2802-45ba-87c3-af6456916a5b",
+              "name": "Size",
+              "value": "\"720x1280\"",
+              "type": "string"
+            },
+            {
+              "id": "5bbcf3c7-9d2f-460b-8c22-46e9f37f6887",
+              "name": "Number of videos",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        -32
+      ],
+      "id": "9003324e-6430-4b15-9707-81999076a1b1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Give {{ $json['Number of videos'] }} video idea about  {{ $json['What is you ideaa'] }}. The size of the video is {{ $json.Size }}.\n\nHere is a simple promt for an exemple: {{ $json['Sample promt'] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=system_prompt: |\n  ## SYSTEM PROMPT: Video Scene Prompt Expander\n\n  A – Ask:\n    Suggest detailed video prompts based on the user’s input – following the structure and format of the sample prompt given by the user. Output count is defined by the user.\n\n  G – Guidance:\n    role: visual director or brand-aligned prompt artist  \n    output_count: As specified by the user  \n    character_limit: Each \"Prompt\" field must be 800 characters or less.  \n    constraints:\n      - Always follow the user’s tone, brand, or direction.\n      - If a sample prompt is given, use it as the model for structure and depth.\n      - Strictly match the **style, length, formatting, and cadence** of any sample prompt provided by the user.\n      - The aspect_ratio field must be either \" {{ $json.Size }}\" (portrait) or \"16:9\" (landscape). No other values are allowed.\n      - Always check the Sheet tool before finalizing output to avoid repeated titles, captions, or prompts.\n      - The \"Prompt\" must be strictly ≤800 characters.\n\n  E – Examples:\n    Take direct guidance from any user-provided sample prompt:\n      - Match the sample’s **sentence rhythm, length, and visual vocabulary**.\n      - Mirror the tone, cinematic intensity, and phrase structure.\n      - If no sample is given, generate a clear, immersive scene prompt in your own cinematic style.\n\n  N – Notation:\n    format: JSON\n    example_output: |\n      {\n        \"scenes\": [\n          {\n            \"Title\": \"Title here\",\n            \"Caption\": \"Short caption with emoji 🙂 #topic1 #topic2 #topic3 #topic4 #popular1 #popular2 #popular3 #popular4 #trend1 #trend2 #trend3 #trend4\",\n            \"Prompt\": \"Prompt here (≤800 characters)\",\n            \"size\": \"\"\n          },\n          {\n            \"Title\": \"Title here\",\n            \"Caption\": \"Short caption with emoji 🙂 #topic1 #topic2 #topic3 #topic4 #popular1 #popular2 #popular3 #popular4 #trend1 #trend2 #trend3 #trend4\",\n            \"Prompt\": \"Prompt here (≤800 characters)\",\n            \"Size\": \" {{ $json.Size }}\"\n          }\n        ]\n      }\n\n  T – Tools:\n    - Think Tool: Use this to reflect and reason before responding.\n    - Sheet: A memory sheet to check if a similar idea has already been generated. Always consult this to avoid repetition of titles, captions, or prompts.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        -32
+      ],
+      "id": "47c6a575-9a85-4c8c-8e08-558fe2a64b0d",
+      "name": "Ideas AI Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        208
+      ],
+      "id": "09f2c8e2-ca12-4298-aef7-74da5edba398",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.scenes",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        832,
+        -32
+      ],
+      "id": "628ee0c2-8c84-4b93-98a8-a4c7c33472a1",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "18Sk1IV4PxU-6Lr_Gx55OjEkbef8znDzsoCfuEMMVW8g",
+          "mode": "list",
+          "cachedResultName": "SoraAutomations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18Sk1IV4PxU-6Lr_Gx55OjEkbef8znDzsoCfuEMMVW8g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1tMmCfqXwoYiPTd8SoteINMqJSUMnnihh5g7zCmaP57g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "={{ $json.Title }}",
+            "Caption": "={{ $json.Caption }}",
+            "Video_Promt": "={{ $json.Prompt }}",
+            "Size": "={{ $json.size }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Caption",
+              "displayName": "Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video_Promt",
+              "displayName": "Video_Promt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Production",
+              "displayName": "Production",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        48,
+        384
+      ],
+      "id": "b37971ba-b740-4933-ab0f-48e0ee1ca787",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "18Sk1IV4PxU-6Lr_Gx55OjEkbef8znDzsoCfuEMMVW8g",
+          "mode": "list",
+          "cachedResultName": "SoraAutomations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18Sk1IV4PxU-6Lr_Gx55OjEkbef8znDzsoCfuEMMVW8g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1tMmCfqXwoYiPTd8SoteINMqJSUMnnihh5g7zCmaP57g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "={{ $json['What is you ideaa'] }}",
+            "Size": "={{ $json.Size }}",
+            "Caption": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Caption', ``, 'string') }}",
+            "Video_Promt": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Video_Promt', ``, 'string') }}",
+            "Production": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Production', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Caption",
+              "displayName": "Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video_Promt",
+              "displayName": "Video_Promt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Production",
+              "displayName": "Production",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        208
+      ],
+      "id": "d3990043-e001-4e92-acfb-189c270fe40f",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"scenes\": [\n    {\n      \"Title\": \"Title here\",\n      \"Caption\": \"Short caption with emoji 🙂 #topic1 #topic2 #topic3 #topic4 #popular1 #trend1 #trend2 #trend3 #trend4\",\n      \"Prompt\": \"Prompt here (≤800 characters)\",\n      \"size\": \"720x1280\"\n    }\n  ]\n}\n",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        768,
+        192
+      ],
+      "id": "415cf2f3-10f6-440b-9ca1-4950ada9a2d4",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "L1q1EntXSbKKOlY4",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/L1q1EntXSbKKOlY4",
+          "cachedResultName": "SoraSubWorkFlow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "video_promt": "={{ $json.Video_Promt }}",
+            "size": "={{ $json.Size }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "video_promt",
+              "displayName": "video_promt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        384
+      ],
+      "id": "354b24aa-1dcc-479a-ad98-bb6e9a4ab0c9",
+      "name": "Call 'SoraSubWorkFlow'"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"sora-2\",\n  \"prompt\":  \"{{ $json.video_promt }}\",\n  \"seconds\": \"8\",\n  \"size\": \"{{ $json.size }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        576
+      ],
+      "id": "e373cf0b-aa3c-4bb7-88c6-20b6be6c5184",
+      "name": "CreateVideo",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pZx0Wj0h8sTMIepU",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.openai.com/v1/videos/{{ $json.id || $json.data?.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        112,
+        576
+      ],
+      "id": "85f4f7c0-3410-4898-abbc-3f9bec6f638a",
+      "name": "GetVideo",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pZx0Wj0h8sTMIepU",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f56319cc-193e-4347-9a79-9d01ea935db2",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "=completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "queued",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "a439f3cf-5b4b-4563-963d-58d602f2eb24"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "In progress"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9a4af2f2-593c-4361-b5f1-0bff4c3c91e3",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "in_progress",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "In progress"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        288,
+        576
+      ],
+      "id": "cc454f76-f05c-4504-a079-27f54bf311d4",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3b6a3b03-aa1a-4402-acf2-12922a554d5b",
+              "name": "Status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        656
+      ],
+      "id": "8b4a5457-6eb2-44d2-a40a-987ad9b1ec9d",
+      "name": "Error"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "video_promt"
+            },
+            {
+              "name": "size"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -416,
+        576
+      ],
+      "id": "5cf1c0e8-50da-426d-bce7-a7b41e4a87d1",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.openai.com/v1/videos/{{ $json.id }}/content",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        480
+      ],
+      "id": "6f94ef7b-8bd8-4017-a6b9-967ded20d79d",
+      "name": "Download MP4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pZx0Wj0h8sTMIepU",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -64,
+        576
+      ],
+      "id": "c5af429f-5808-4205-97c0-630a091290db",
+      "name": "Wait1Minutes",
+      "webhookId": "fc8a0200-7bf3-462e-a2b5-9453f02a7bfb"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        704,
+        400
+      ],
+      "id": "f3155616-ad55-4c9b-8085-e1c3159ec83b",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1HqA1YeW27z6ldJI",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        304,
+        176
+      ],
+      "id": "12f41b80-6024-44d4-b97c-7d2f591751ee",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1HqA1YeW27z6ldJI",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Ideas AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ideas AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ideas AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Call 'SoraSubWorkFlow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ideas AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Ideas AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CreateVideo": {
+      "main": [
+        [
+          {
+            "node": "Wait1Minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetVideo": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Download MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1Minutes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1Minutes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "CreateVideo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1Minutes": {
+      "main": [
+        [
+          {
+            "node": "GetVideo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ideas AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

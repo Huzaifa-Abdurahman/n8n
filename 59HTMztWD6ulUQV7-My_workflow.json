@@ -1,0 +1,403 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "AI Workshop ",
+        "formDescription": "On Boarding Submission form",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Fulll Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Whattsapp",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Organization or Institue",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Indutry",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "service required",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "submitted at",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Submit"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        16,
+        336
+      ],
+      "id": "981976fa-b6ce-48e7-bc34-754d30856f45",
+      "name": "On form submission",
+      "webhookId": "adb0af69-53a9-4a46-9e3e-3e542efcdf6a"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62daf964-ef2a-4240-a44b-85721e62dd68",
+              "name": "Fulll Name",
+              "value": "={{ $json['Fulll Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "8c2a8c9d-9d79-4683-909f-153009d6b09a",
+              "name": "Email",
+              "value": "={{ $json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "f456ef5d-de39-4260-b848-8cac780f3435",
+              "name": "Whattsapp",
+              "value": "={{ $json.Whattsapp }}",
+              "type": "string"
+            },
+            {
+              "id": "51dc4a80-3145-4a42-a3b7-9e8c4df64147",
+              "name": "Organization or Institue",
+              "value": "={{ $json['Organization or Institue'] }}",
+              "type": "string"
+            },
+            {
+              "id": "5671be06-39fb-412d-b45e-e6f66d2a3042",
+              "name": "Indutry",
+              "value": "={{ $json.Indutry }}",
+              "type": "string"
+            },
+            {
+              "id": "ff2a8a70-fc83-4159-bbb7-edbb762021a7",
+              "name": "submitted at",
+              "value": "={{ $json['submitted at'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        336
+      ],
+      "id": "ef4a4b00-c565-4071-a05e-5b49673655ce",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        536,
+        256
+      ],
+      "id": "7a4068c7-7b75-4f76-b23b-252faac25533",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=The participant details are: Name: {{ $json['Fulll Name'] }}, Organization: {{ $json['Organization or Institue'] }}, Industry: {{ $json.Indutry }}, Workshop Date: {{ $json['submitted at'] }}",
+        "options": {
+          "systemMessage": "You are a professional email writer for an AI workshop organization.\n\nYour task is to:\n1. Write a warm welcome email to the participant\n2. Acknowledge their registration and workshop details\n3. Inform them they will receive a separate email for agreement and terms approval\n4. Keep the tone professional yet friendly\n5. Return the email with a clear subject line and body"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        464,
+        32
+      ],
+      "id": "6a603a22-26f3-4aa3-a029-76d009ef8179",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "instructions": "convert the output into {\n  \"type\": \"object\",\n  \"properties\": {\n    \"subject\": {\n      \"type\": \"string\",\n      \"description\": \"The extracted subject line of the email, without the 'Subject:' prefix.\"\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"description\": \"The main content/body of the email.\"\n    }\n  },\n  \"required\": [\"subject\", \"body\"]\n}",
+        "codeGeneratedForPrompt": "convert the output into {\n  \"type\": \"object\",\n  \"properties\": {\n    \"subject\": {\n      \"type\": \"string\",\n      \"description\": \"The extracted subject line of the email, without the 'Subject:' prefix.\"\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"description\": \"The main content/body of the email.\"\n    }\n  },\n  \"required\": [\"subject\", \"body\"]\n}",
+        "jsCode": "const items = $input.all();\nconst transformedItems = items.map((item) => {\n  const lines = item?.json?.output.split(\"\\n\");\n  const subject = lines[0]?.replace(\"Subject: \", \"\");\n  const body = lines.slice(1).join(\"\\n\");\n  return { json: { subject, body } };\n});\nreturn transformedItems;\n"
+      },
+      "type": "n8n-nodes-base.aiTransform",
+      "typeVersion": 1,
+      "position": [
+        816,
+        136
+      ],
+      "id": "31f85935-79d6-4c1c-8e0c-3c0c67e56c22",
+      "name": "AI Transform"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1040,
+        136
+      ],
+      "id": "50be2a4e-0e18-4658-b198-7f5272becab3",
+      "name": "Create a draft",
+      "webhookId": "b6899148-af24-4916-b1f8-3250270e5ceb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "c6netokFHW0LmsqS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=The participant details are: Name: {{ $json['Fulll Name'] }}, Organization: {{ $json['Organization or Institue'] }}, Industry: {{ $json.Indutry }}, Workshop Date: {{ $json['submitted at'] }}",
+        "options": {
+          "systemMessage": "You are a legal document writer for an AI workshop organization.\n\nYour task is to:\n1. Write a comprehensive agreement email for the AI workshop\n2. Include the following sections:\n   - Terms and conditions\n   - Obligations among both parties\n   - Agreement outline\n   - Payment conditions\n3. Make it professional and legally appropriate\n4. Return the email with a clear subject line and body"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        464,
+        536
+      ],
+      "id": "61e42bab-aa0b-4425-904d-b856a129b44b",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        536,
+        760
+      ],
+      "id": "bbfda29c-3f0c-4e86-a003-a602148cb509",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "instructions": "conbert the output into {\n  \"type\": \"object\",\n  \"properties\": {\n    \"subject\": {\n      \"type\": \"string\",\n      \"description\": \"The extracted subject line of the email, without the 'Subject:' prefix.\"\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"description\": \"The main content/body of the email.\"\n    }\n  },\n  \"required\": [\"subject\", \"body\"]\n}",
+        "codeGeneratedForPrompt": "conbert the output into {\n  \"type\": \"object\",\n  \"properties\": {\n    \"subject\": {\n      \"type\": \"string\",\n      \"description\": \"The extracted subject line of the email, without the 'Subject:' prefix.\"\n    },\n    \"body\": {\n      \"type\": \"string\",\n      \"description\": \"The main content/body of the email.\"\n    }\n  },\n  \"required\": [\"subject\", \"body\"]\n}",
+        "jsCode": "const items = $input.all();\nconst subject = items[0]?.json?.output\n  .split(\"\\n\\n\")[0]\n  .replace(\"Subject: \", \"\");\nconst body = items[0]?.json?.output.split(\"\\n\\n\").slice(1).join(\"\\n\\n\");\nreturn [{ json: { subject, body } }];\n"
+      },
+      "type": "n8n-nodes-base.aiTransform",
+      "typeVersion": 1,
+      "position": [
+        816,
+        536
+      ],
+      "id": "460cc616-225e-40b2-96d6-da808b351854",
+      "name": "AI Transform1"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1040,
+        536
+      ],
+      "id": "eab8d6ae-8c51-4867-a749-dc3fd155bb17",
+      "name": "Create a draft1",
+      "webhookId": "e68a9eb7-d428-4a28-a091-8f5dd86c8aaa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "c6netokFHW0LmsqS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0A0EA1LCE7",
+          "mode": "list",
+          "cachedResultName": "all-hub"
+        },
+        "text": "={{ $('AI Transform1').item.json.body }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1264,
+        536
+      ],
+      "id": "4a3e4861-c2a1-452c-8d09-df17b21c7308",
+      "name": "Send a message",
+      "webhookId": "028a4f9c-c85a-4601-8b94-3b32941a86b3",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "YzYdhGunX0tc5dXl",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Transform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Transform": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "AI Transform1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Transform1": {
+      "main": [
+        [
+          {
+            "node": "Create a draft1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

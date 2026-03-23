@@ -1,0 +1,757 @@
+{
+  "name": "Shopify Product Copier - Complete with Gemini",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-extract",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d1a2b3c4-5678-90ab-cdef-1234567890ab",
+      "name": "Webhook - Product URL Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "shopify-extract-gemini"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.body.productUrl }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "e2f3a4b5-6789-01bc-def2-345678901bcd",
+      "name": "HTTP - Fetch Product Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "alwaysOutputData": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "page-success-check",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": "200",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f3a4b5c6-7890-12cd-ef34-567890123def",
+      "name": "IF - Page Loaded",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Webhook - Product URL Input').item.json.body.productUrl }}.json",
+        "authentication": "none",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a4b5c6d7-8901-23de-f456-7890123456ef",
+      "name": "HTTP - Try Shopify JSON API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 200],
+      "alwaysOutputData": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "json-check",
+              "leftValue": "={{ $json.product }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists"
+              }
+            },
+            {
+              "id": "title-check",
+              "leftValue": "={{ $json.product.title }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5c6d7e8-9012-34ef-5678-901234567890",
+      "name": "IF - JSON Data Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract data from Shopify JSON API\nconst product = $input.item.json.product;\nconst variant = product.variants?.[0] || {};\nconst images = product.images || [];\n\nreturn {\n  json: {\n    success: true,\n    title: product.title || '',\n    price: variant.price || '0',\n    compareAtPrice: variant.compare_at_price || null,\n    currency: 'USD',\n    description: product.body_html || '',\n    descriptionPlain: (product.body_html || '').replace(/<[^>]*>/g, '').trim(),\n    mainImage: images[0]?.src || '',\n    images: images.map(img => img.src),\n    vendor: product.vendor || '',\n    productType: product.product_type || '',\n    tags: product.tags || [],\n    available: variant.available !== false,\n    sourceUrl: $('Webhook - Product URL Input').item.json.body.productUrl,\n    extractionMethod: 'shopify-json-api'\n  }\n};"
+      },
+      "id": "c6d7e8f9-0123-45fg-6789-012345678901",
+      "name": "Code - Parse JSON Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 100],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleGenerativeAiApi",
+        "promptType": "define",
+        "text": "=Extract product information from this Shopify HTML page and return ONLY a valid JSON object with no markdown formatting, no code blocks, no extra text.\n\nHTML Content:\n{{ $('HTTP - Fetch Product Page').item.json.body.substring(0, 50000) }}\n\nReturn this exact JSON structure:\n{\n  \"title\": \"product title here\",\n  \"price\": \"price as string\",\n  \"description\": \"full HTML description\",\n  \"mainImage\": \"main image URL\",\n  \"images\": [\"image1 URL\", \"image2 URL\"],\n  \"vendor\": \"brand name\",\n  \"available\": true\n}\n\nIf any field is not found, use empty string or null. Return ONLY the JSON object.",
+        "options": {}
+      },
+      "id": "d7e8f9a0-1234-56gh-7890-123456789012",
+      "name": "Google Gemini - Extract from HTML",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGenerativeAi",
+      "typeVersion": 1,
+      "position": [1340, 300],
+      "credentials": {
+        "googleGenerativeAiApi": {
+          "id": "google-gemini-api",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Gemini response\nlet response = $input.item.json.response || '{}';\n\n// Clean markdown code blocks if present\nresponse = response.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n\n// Try to find JSON in the response\nlet jsonMatch = response.match(/\\{[\\s\\S]*\\}/);\nif (jsonMatch) {\n  response = jsonMatch[0];\n}\n\nlet data;\ntry {\n  data = JSON.parse(response);\n} catch (e) {\n  return {\n    json: {\n      success: false,\n      error: 'Failed to parse Gemini response',\n      rawResponse: response.substring(0, 500)\n    }\n  };\n}\n\n// Validate essential fields\nif (!data.title || !data.price) {\n  return {\n    json: {\n      success: false,\n      error: 'Missing essential data (title or price)'\n    }\n  };\n}\n\n// Ensure images is array\nif (!Array.isArray(data.images)) {\n  data.images = data.mainImage ? [data.mainImage] : [];\n}\n\nreturn {\n  json: {\n    success: true,\n    title: data.title,\n    price: data.price,\n    compareAtPrice: data.compareAtPrice || null,\n    currency: data.currency || 'USD',\n    description: data.description || '',\n    descriptionPlain: (data.description || '').replace(/<[^>]*>/g, '').trim(),\n    mainImage: data.mainImage || '',\n    images: data.images,\n    vendor: data.vendor || '',\n    productType: data.productType || '',\n    tags: data.tags || [],\n    available: data.available !== false,\n    sourceUrl: $('Webhook - Product URL Input').item.json.body.productUrl,\n    extractionMethod: 'gemini-html-parsing'\n  }\n};"
+      },
+      "id": "e8f9a0b1-2345-67hi-8901-234567890123",
+      "name": "Code - Parse Gemini Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 300],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "f9a0b1c2-3456-78ij-9012-345678901234",
+      "name": "Merge - Extraction Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1780, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "success-check",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0b1c2d3-4567-89jk-0123-456789012345",
+      "name": "IF - Extraction Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2000, 200]
+    },
+    {
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleGenerativeAiApi",
+        "promptType": "define",
+        "text": "=Translate this product information to {{ $('Webhook - Product URL Input').item.json.body.targetLanguage || 'Spanish' }}. Maintain HTML formatting in the description.\n\nProduct Title: {{ $json.title }}\n\nProduct Description:\n{{ $json.description }}\n\nReturn ONLY a valid JSON object (no markdown, no code blocks) with this structure:\n{\n  \"title\": \"translated title\",\n  \"description\": \"translated description with HTML preserved\"\n}\n\nReturn ONLY the JSON object.",
+        "options": {}
+      },
+      "id": "b1c2d3e4-5678-90kl-1234-567890123456",
+      "name": "Google Gemini - Translate Content",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGenerativeAi",
+      "typeVersion": 1,
+      "position": [2220, 100],
+      "credentials": {
+        "googleGenerativeAiApi": {
+          "id": "google-gemini-api",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine original and translated data\nconst original = $('IF - Extraction Success').item.json;\nconst translatedRaw = $input.item.json.response || '{}';\n\nlet translated;\ntry {\n  // Clean response\n  let cleaned = translatedRaw.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  let jsonMatch = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) {\n    cleaned = jsonMatch[0];\n  }\n  translated = JSON.parse(cleaned);\n} catch (e) {\n  // Fallback to original if translation fails\n  translated = {\n    title: original.title,\n    description: original.description\n  };\n}\n\nconst productId = `prod_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;\n\nreturn {\n  json: {\n    id: productId,\n    status: 'pending_approval',\n    original: {\n      title: original.title,\n      price: original.price,\n      compareAtPrice: original.compareAtPrice,\n      currency: original.currency || 'USD',\n      description: original.description,\n      descriptionPlain: original.descriptionPlain,\n      mainImage: original.mainImage,\n      images: original.images || [],\n      vendor: original.vendor,\n      productType: original.productType,\n      tags: original.tags || [],\n      available: original.available,\n      sourceUrl: original.sourceUrl,\n      extractionMethod: original.extractionMethod\n    },\n    translated: {\n      title: translated.title || original.title,\n      description: translated.description || original.description,\n      descriptionPlain: (translated.description || original.description).replace(/<[^>]*>/g, '').trim()\n    },\n    targetLanguage: $('Webhook - Product URL Input').item.json.body.targetLanguage || 'Spanish',\n    createdAt: new Date().toISOString(),\n    approvalUrl: `${$('Webhook - Product URL Input').item.json.body.approvalBaseUrl || 'http://localhost:5678'}/webhook/approve-product/${productId}`\n  }\n};"
+      },
+      "id": "c2d3e4f5-6789-01lm-2345-678901234567",
+      "name": "Code - Combine Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2440, 100],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "success-status",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "success-message",
+              "name": "message",
+              "value": "Product extracted and translated successfully",
+              "type": "string"
+            },
+            {
+              "id": "product-data",
+              "name": "data",
+              "value": "={{ $json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d3e4f5a6-7890-12mn-3456-789012345678",
+      "name": "Set - Success Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2660, 100]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "error-status",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "error-message",
+              "name": "message",
+              "value": "Failed to extract product data. URL may be invalid or page has no product information.",
+              "type": "string"
+            },
+            {
+              "id": "error-code",
+              "name": "errorCode",
+              "value": "EXTRACTION_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "error-url",
+              "name": "url",
+              "value": "={{ $('Webhook - Product URL Input').item.json.body.productUrl }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e4f5a6b7-8901-23no-4567-890123456789",
+      "name": "Set - Extraction Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fetch-error-status",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "fetch-error-message",
+              "name": "message",
+              "value": "Failed to fetch product page. Please check the URL.",
+              "type": "string"
+            },
+            {
+              "id": "fetch-error-code",
+              "name": "errorCode",
+              "value": "PAGE_FETCH_FAILED",
+              "type": "string"
+            },
+            {
+              "id": "fetch-error-url",
+              "name": "url",
+              "value": "={{ $('Webhook - Product URL Input').item.json.body.productUrl }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f5a6b7c8-9012-34op-5678-901234567890",
+      "name": "Set - Fetch Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a6b7c8d9-0123-45pq-6789-012345678901",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2880, 200]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approve-product",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b7c8d9e0-1234-56qr-7890-123456789012",
+      "name": "Webhook - Approval",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 600],
+      "webhookId": "approve-product-gemini"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "approval-check",
+              "leftValue": "={{ $json.body.approved }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c8d9e0f1-2345-67rs-8901-234567890123",
+      "name": "IF - User Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 600]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "approved-status",
+              "name": "status",
+              "value": "approved",
+              "type": "string"
+            },
+            {
+              "id": "approved-message",
+              "name": "message",
+              "value": "Product approved and ready for Shopify",
+              "type": "string"
+            },
+            {
+              "id": "approved-data",
+              "name": "productData",
+              "value": "={{ $json.body }}",
+              "type": "object"
+            },
+            {
+              "id": "approved-note",
+              "name": "note",
+              "value": "You can now use the Shopify node to create the product with this data",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d9e0f1a2-3456-78st-9012-345678901234",
+      "name": "Set - Approved Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [680, 500]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rejected-status",
+              "name": "status",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "rejected-message",
+              "name": "message",
+              "value": "Product rejected by user",
+              "type": "string"
+            },
+            {
+              "id": "rejected-reason",
+              "name": "reason",
+              "value": "={{ $json.body.reason || 'No reason provided' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0f1a2b3-4567-89tu-0123-456789012345",
+      "name": "Set - Rejected Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [680, 700]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "f1a2b3c4-5678-90uv-1234-567890123456",
+      "name": "Respond to Approval",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [900, 600]
+    }
+  ],
+  "connections": {
+    "Webhook - Product URL Input": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Fetch Product Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Fetch Product Page": {
+      "main": [
+        [
+          {
+            "node": "IF - Page Loaded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Page Loaded": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Try Shopify JSON API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Fetch Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Try Shopify JSON API": {
+      "main": [
+        [
+          {
+            "node": "IF - JSON Data Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - JSON Data Valid": {
+      "main": [
+        [
+          {
+            "node": "Code - Parse JSON Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Gemini - Extract from HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Parse JSON Data": {
+      "main": [
+        [
+          {
+            "node": "Merge - Extraction Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini - Extract from HTML": {
+      "main": [
+        [
+          {
+            "node": "Code - Parse Gemini Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Parse Gemini Response": {
+      "main": [
+        [
+          {
+            "node": "Merge - Extraction Results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge - Extraction Results": {
+      "main": [
+        [
+          {
+            "node": "IF - Extraction Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Extraction Success": {
+      "main": [
+        [
+          {
+            "node": "Google Gemini - Translate Content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Extraction Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini - Translate Content": {
+      "main": [
+        [
+          {
+            "node": "Code - Combine Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Combine Data": {
+      "main": [
+        [
+          {
+            "node": "Set - Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Success Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Extraction Error": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Fetch Error": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Approval": {
+      "main": [
+        [
+          {
+            "node": "IF - User Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - User Approved": {
+      "main": [
+        [
+          {
+            "node": "Set - Approved Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Rejected Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Approved Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Rejected Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 2,
+  "updatedAt": "2026-01-23T00:00:00.000Z",
+  "versionId": "1"
+}

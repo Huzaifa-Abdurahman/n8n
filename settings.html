@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=380">
+  <title>Settings – Meta AI Chat Automation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="settings-container">
+    <div class="header">
+      <div class="header-icon">⚙</div>
+      <div>
+        <h1>Settings</h1>
+        <p>Configure automation parameters</p>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="form-group">
+        <label class="form-label" for="chatUrl" style="opacity:0.5">ℹ️ No URL needed — the extension works on your current active tab automatically.</label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="successKeyword">Success Keyword</label>
+        <input class="form-input" type="text" id="successKeyword" value="node executed successfully" placeholder="e.g. node executed successfully">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="settingsDelay">Default Delay (seconds)</label>
+        <input class="form-input" type="number" id="settingsDelay" value="3" min="1" max="120">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="requiredSuccessCount">Required Successes Per Prompt</label>
+        <p style="font-size:11px;opacity:0.6;margin:2px 0 6px">How many "success" toasts to wait for before moving to the next prompt. Set to 2 if your workflow has 2 sub-workflows (e.g. video + images).</p>
+        <input class="form-input" type="number" id="requiredSuccessCount" value="2" min="1" max="20">
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Auto Mode (default)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="settingsAutoMode" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <button class="btn-save" id="btnSave">Save Settings</button>
+      <div class="save-status" id="saveStatus">✓ Settings saved!</div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-credit">Created by Agent Numan</div>
+    </div>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>

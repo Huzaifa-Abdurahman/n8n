@@ -1,0 +1,176 @@
+{
+  "name": "Shopify Product Translation - Gemini (Fixed)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8a4c4e4d-88f5-4f3a-9f3e-1a2b3c4d5e6f",
+      "name": "When chat message received",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b2c3d4-e5f6-7890-a1b2-c3d4e5f67890",
+              "name": "product_url",
+              "value": "https://www.allbirds.com/products/mens-wool-runners",
+              "type": "string"
+            },
+            {
+              "id": "b2c3d4e5-f6a7-8901-b2c3-d4e5f6a78901",
+              "name": "target_language",
+              "value": "Urdu",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1b2c3d4e-5f6a-7890-b1c2-d3e4f5a67890",
+      "name": "Set Test Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validation code (same as before)\nconst productUrl = $input.item.json.product_url;\nconst targetLanguage = $input.item.json.target_language;\n\nconst errors = [];\n\nif (!productUrl || productUrl.trim() === '') {\n  errors.push('product_url is required');\n}\n\nif (productUrl) {\n  try {\n    const url = new URL(productUrl.trim());\n    if (url.protocol !== 'https:') {\n      errors.push('URL must use HTTPS');\n    }\n    const hostname = url.hostname.toLowerCase();\n    const pathname = url.pathname.toLowerCase();\n    const isLikelyShopify = hostname.includes('myshopify.com') || pathname.includes('/products/') || hostname.includes('shopify.com');\n    if (!isLikelyShopify) {\n      errors.push('URL does not appear to be a Shopify product page');\n    }\n  } catch (e) {\n    errors.push(`Invalid URL format: ${e.message}`);\n  }\n}\n\nif (!targetLanguage || targetLanguage.trim() === '') {\n  errors.push('target_language is required');\n}\n\nif (errors.length > 0) {\n  throw new Error('Validation Failed:\\n' + errors.join('\\n'));\n}\n\nreturn {\n  json: {\n    product_url: productUrl.trim(),\n    target_language: targetLanguage.trim(),\n    validated_at: new Date().toISOString()\n  }\n};"
+      },
+      "id": "2c3d4e5f-6a7b-8901-c2d3-e4f5a6b78901",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.product_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "3d4e5f6a-7b8c-9012-d3e4-f5a6b7c89012",
+      "name": "Fetch Product Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Full extraction code from previous version\nconst html = $input.item.json.data;\n\nif (!html) throw new Error('No HTML received');\n\nfunction extractText(html, pattern, flags = 'i') {\n  const regex = new RegExp(pattern, flags);\n  const match = html.match(regex);\n  return match ? match[1].trim() : null;\n}\n\nfunction decodeHTML(text) {\n  if (!text) return '';\n  return text\n    .replace(/&quot;/g, '\"')\n    .replace(/&apos;/g, \"'\")\n    .replace(/&amp;/g, '&')\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&nbsp;/g, ' ');\n}\n\nfunction cleanText(text) {\n  if (!text) return '';\n  return text\n    .replace(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi, '')\n    .replace(/<style[^>]*>([\\s\\S]*?)<\\/style>/gi, '')\n    .replace(/<[^>]*>/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst ogDescription = extractText(html, '<meta[^>]*property=[\"\\']og:description[\"\\'][^>]*content=[\"\\']([^\"\\']*)[\"\\'']') || extractText(html, '<meta[^>]*content=[\"\\']([^\"\\']*)[\"\\''][^>]*property=[\"\\']og:description[\"\\']');\nconst metaDescription = extractText(html, '<meta[^>]*name=[\"\\']description[\"\\'][^>]*content=[\"\\']([^\"\\']*)[\"\\'']');\nconst pageTitle = extractText(html, '<title[^>]*>([^<]*)<\\/title>');\n\nlet marketingText = '';\nlet sourceUsed = '';\n\nif (ogDescription && ogDescription.length > 50) {\n  marketingText = cleanText(decodeHTML(ogDescription));\n  sourceUsed = 'og-description';\n} else if (metaDescription && metaDescription.length > 50) {\n  marketingText = cleanText(decodeHTML(metaDescription));\n  sourceUsed = 'meta-description';\n} else if (pageTitle) {\n  marketingText = cleanText(decodeHTML(pageTitle));\n  sourceUsed = 'title';\n}\n\nif (!marketingText || marketingText.length < 20) {\n  throw new Error('Could not extract meaningful text');\n}\n\nif (marketingText.length > 2000) {\n  marketingText = marketingText.substring(0, 2000);\n}\n\nreturn {\n  json: {\n    product_url: $input.item.json.product_url,\n    target_language: $input.item.json.target_language,\n    original_text: marketingText,\n    text_length: marketingText.length,\n    source_used: sourceUsed\n  }\n};"
+      },
+      "id": "4e5f6a7b-8c9d-0123-e4f5-a6b7c8d90123",
+      "name": "Extract Marketing Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.text_length }}",
+              "rightValue": 30,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "5f6a7b8c-9d0e-1234-f5a6-b7c8d9e01234",
+      "name": "Quality Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleGeminiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"You are a professional marketing translator. Translate the following Shopify product text into {{ $json.target_language }}. Keep it persuasive and natural. Output ONLY the translation, no other text.\\n\\nOriginal text:\\n{{ $json.original_text }}\\n\\nTranslate to: {{ $json.target_language }}\"\n    }]\n  }],\n  \"generationConfig\": {\n    \"temperature\": 0.3,\n    \"maxOutputTokens\": 2048\n  }\n}",
+        "options": {}
+      },
+      "id": "6a7b8c9d-0e1f-2345-a6b7-c8d9e0f12345",
+      "name": "Call Gemini API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 300],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini API account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract translation from Gemini API response\nconst response = $input.item.json;\n\nlet translatedText = '';\n\nif (response.candidates && response.candidates[0]) {\n  translatedText = response.candidates[0].content.parts[0].text;\n}\n\nif (!translatedText) {\n  throw new Error('No translation received from Gemini');\n}\n\n// Clean the translation\ntranslatedText = translatedText\n  .replace(/^Translation:\\s*/i, '')\n  .replace(/^[\"']|[\"']$/g, '')\n  .trim();\n\nconst extractionData = $('Extract Marketing Content').item.json;\n\nreturn {\n  json: {\n    success: true,\n    product_url: extractionData.product_url,\n    target_language: extractionData.target_language,\n    original_text: extractionData.original_text,\n    translated_text: translatedText,\n    original_length: extractionData.text_length,\n    translated_length: translatedText.length,\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "id": "7b8c9d0e-1f2a-3456-b7c8-d9e0f1a23456",
+      "name": "Process Translation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 300]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [[{"node": "Set Test Input", "type": "main", "index": 0}]]
+    },
+    "Set Test Input": {
+      "main": [[{"node": "Validate Input", "type": "main", "index": 0}]]
+    },
+    "Validate Input": {
+      "main": [[{"node": "Fetch Product Page", "type": "main", "index": 0}]]
+    },
+    "Fetch Product Page": {
+      "main": [[{"node": "Extract Marketing Content", "type": "main", "index": 0}]]
+    },
+    "Extract Marketing Content": {
+      "main": [[{"node": "Quality Check", "type": "main", "index": 0}]]
+    },
+    "Quality Check": {
+      "main": [[{"node": "Call Gemini API", "type": "main", "index": 0}]]
+    },
+    "Call Gemini API": {
+      "main": [[{"node": "Process Translation", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

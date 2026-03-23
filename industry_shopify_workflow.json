@@ -1,0 +1,735 @@
+{
+  "name": "Industry Shopify Product Automation with Translation & Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "product-automation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Product Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 400],
+      "webhookId": "product-auto"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-input-type",
+              "leftValue": "={{ $json.body.inputType }}",
+              "rightValue": "url",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-url-or-form",
+      "name": "IF - URL or Form",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 400]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.productUrl }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-fetch-url",
+      "name": "HTTP - Fetch Product URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $input.first().json.data;\n\n// Extract meta tags\nfunction extractMeta(html, property) {\n  const regex = new RegExp(`<meta[^>]*(?:property|name)=[\"']${property}[\"'][^>]*content=[\"']([^\"']*)[\"']`, 'i');\n  const match = html.match(regex);\n  if (match) return match[1];\n  const regex2 = new RegExp(`<meta[^>]*content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']${property}[\"']`, 'i');\n  const match2 = html.match(regex2);\n  return match2 ? match2[1] : '';\n}\n\n// Extract text from HTML tags\nfunction extractText(html, tag) {\n  const regex = new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)</${tag}>`, 'gi');\n  const matches = html.match(regex);\n  if (matches && matches.length > 0) {\n    return matches[0].replace(/<[^>]*>/g, '').trim();\n  }\n  return '';\n}\n\n// Extract price\nfunction extractPrice(html) {\n  const priceRegex = /\\$\\s*([0-9,]+\\.?[0-9]*)|([0-9,]+\\.?[0-9]*)\\s*USD/i;\n  const match = html.match(priceRegex);\n  if (match) {\n    return match[1] || match[2];\n  }\n  return '0.00';\n}\n\n// Extract all images\nfunction extractImages(html) {\n  const images = [];\n  \n  // Try og:image\n  const ogImage = extractMeta(html, 'og:image');\n  if (ogImage) images.push(ogImage);\n  \n  // Try twitter:image\n  const twitterImage = extractMeta(html, 'twitter:image');\n  if (twitterImage && !images.includes(twitterImage)) images.push(twitterImage);\n  \n  // Try img tags with product in src or alt\n  const imgRegex = /<img[^>]*(?:src|data-src)=[\"']([^\"']*product[^\"']*)[\"'][^>]*>/gi;\n  let imgMatch;\n  while ((imgMatch = imgRegex.exec(html)) !== null) {\n    const imgUrl = imgMatch[1];\n    if (imgUrl && !images.includes(imgUrl)) {\n      images.push(imgUrl);\n    }\n  }\n  \n  return images;\n}\n\n// Extract product data\nconst title = extractMeta(html, 'og:title') || \n              extractMeta(html, 'twitter:title') || \n              extractText(html, 'h1') || \n              extractText(html, 'title') || \n              'Product';\n\nconst description = extractMeta(html, 'og:description') || \n                    extractMeta(html, 'twitter:description') || \n                    extractMeta(html, 'description') || \n                    '';\n\nconst price = extractPrice(html);\nconst images = extractImages(html);\n\nreturn {\n  json: {\n    title: title.substring(0, 255),\n    description: description.substring(0, 5000),\n    price: price,\n    images: images.slice(0, 5), // Max 5 images\n    sourceUrl: $input.first().json.body.productUrl\n  }\n};"
+      },
+      "id": "code-extract-url-data",
+      "name": "Code - Extract from URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 280]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-title",
+              "name": "title",
+              "value": "={{ $json.body.title }}",
+              "type": "string"
+            },
+            {
+              "id": "set-description",
+              "name": "description",
+              "value": "={{ $json.body.description }}",
+              "type": "string"
+            },
+            {
+              "id": "set-price",
+              "name": "price",
+              "value": "={{ $json.body.price || '0.00' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-images",
+              "name": "images",
+              "value": "={{ $json.body.images ? $json.body.images.split(',') : [] }}",
+              "type": "array"
+            },
+            {
+              "id": "set-source",
+              "name": "sourceUrl",
+              "value": "manual_input",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-manual-data",
+      "name": "Set - Manual Form Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [680, 520]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-product-data",
+      "name": "Merge - Product Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "add-language",
+              "name": "targetLanguage",
+              "value": "={{ $('Webhook - Product Input').item.json.body.language || 'en' }}",
+              "type": "string"
+            },
+            {
+              "id": "add-webhook-id",
+              "name": "webhookId",
+              "value": "={{ $runIndex }}-{{ $now.toUnixInteger() }}",
+              "type": "string"
+            },
+            {
+              "id": "add-user-email",
+              "name": "userEmail",
+              "value": "={{ $('Webhook - Product Input').item.json.body.userEmail || 'admin@company.com' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-metadata",
+      "name": "Set - Add Metadata",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1340, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "check-not-english",
+              "leftValue": "={{ $json.targetLanguage }}",
+              "rightValue": "en",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-needs-translation",
+      "name": "IF - Needs Translation",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1560, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mymemory.translated.net/get",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.title }}"
+            },
+            {
+              "name": "langpair",
+              "value": "=en|{{ $json.targetLanguage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-translate-title",
+      "name": "HTTP - Translate Title",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mymemory.translated.net/get",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $('IF - Needs Translation').item.json.description.substring(0, 500) }}"
+            },
+            {
+              "name": "langpair",
+              "value": "=en|{{ $('IF - Needs Translation').item.json.targetLanguage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-translate-description",
+      "name": "HTTP - Translate Description",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "translated-title",
+              "name": "translatedTitle",
+              "value": "={{ $json.responseData?.translatedText || $('IF - Needs Translation').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "translated-desc",
+              "name": "translatedDescription",
+              "value": "={{ $('HTTP - Translate Description').item.json.responseData?.translatedText || $('IF - Needs Translation').item.json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-price",
+              "name": "price",
+              "value": "={{ $('IF - Needs Translation').item.json.price }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-images",
+              "name": "images",
+              "value": "={{ $('IF - Needs Translation').item.json.images }}",
+              "type": "array"
+            },
+            {
+              "id": "keep-language",
+              "name": "targetLanguage",
+              "value": "={{ $('IF - Needs Translation').item.json.targetLanguage }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-webhook-id",
+              "name": "webhookId",
+              "value": "={{ $('IF - Needs Translation').item.json.webhookId }}",
+              "type": "string"
+            },
+            {
+              "id": "keep-email",
+              "name": "userEmail",
+              "value": "={{ $('IF - Needs Translation').item.json.userEmail }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-translated-data",
+      "name": "Set - Translated Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [2220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "no-translation-title",
+              "name": "translatedTitle",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "no-translation-desc",
+              "name": "translatedDescription",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "pass-price",
+              "name": "price",
+              "value": "={{ $json.price }}",
+              "type": "string"
+            },
+            {
+              "id": "pass-images",
+              "name": "images",
+              "value": "={{ $json.images }}",
+              "type": "array"
+            },
+            {
+              "id": "pass-language",
+              "name": "targetLanguage",
+              "value": "={{ $json.targetLanguage }}",
+              "type": "string"
+            },
+            {
+              "id": "pass-webhook-id",
+              "name": "webhookId",
+              "value": "={{ $json.webhookId }}",
+              "type": "string"
+            },
+            {
+              "id": "pass-email",
+              "name": "userEmail",
+              "value": "={{ $json.userEmail }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-no-translation",
+      "name": "Set - No Translation Needed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1780, 500]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-translated",
+      "name": "Merge - Final Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [2440, 400]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "formTitle": "Product Approval Required",
+        "formDescription": "Please review the product details before posting to Shopify",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Product Title",
+              "fieldType": "text",
+              "requiredField": true,
+              "fieldOptions": {
+                "defaultValue": "={{ $json.translatedTitle }}"
+              }
+            },
+            {
+              "fieldLabel": "Product Description",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "fieldOptions": {
+                "defaultValue": "={{ $json.translatedDescription }}"
+              }
+            },
+            {
+              "fieldLabel": "Price",
+              "fieldType": "number",
+              "requiredField": true,
+              "fieldOptions": {
+                "defaultValue": "={{ $json.price }}"
+              }
+            },
+            {
+              "fieldLabel": "Language",
+              "fieldType": "text",
+              "fieldOptions": {
+                "defaultValue": "={{ $json.targetLanguage }}"
+              }
+            },
+            {
+              "fieldLabel": "Approve for Shopify?",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes - Post to Shopify"
+                  },
+                  {
+                    "option": "No - Reject"
+                  },
+                  {
+                    "option": "Edit Required"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "formSubmittedText": "Thank you! Your response has been recorded."
+        }
+      },
+      "id": "wait-for-approval",
+      "name": "Wait - Human Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2660, 400],
+      "webhookId": "product-approval"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false
+          },
+          "conditions": [
+            {
+              "id": "check-approved",
+              "leftValue": "={{ $json['Approve for Shopify?'] }}",
+              "rightValue": "Yes - Post to Shopify",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-approved",
+      "name": "IF - Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2880, 400]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "productId": "",
+        "title": "={{ $json['Product Title'] }}",
+        "body_html": "={{ $json['Product Description'] }}",
+        "vendor": "={{ $json.vendor || 'Default Vendor' }}",
+        "product_type": "={{ $json.productType || 'General' }}",
+        "variants": {
+          "variant": [
+            {
+              "price": "={{ $json['Price'] }}"
+            }
+          ]
+        },
+        "options": {
+          "images": "={{ $('Merge - Final Data').item.json.images }}"
+        }
+      },
+      "id": "shopify-create-product",
+      "name": "Shopify - Create Product",
+      "type": "n8n-nodes-base.shopify",
+      "typeVersion": 1,
+      "position": [3100, 300],
+      "credentials": {
+        "shopifyApi": {
+          "id": "shopify_credentials",
+          "name": "Shopify Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Product created successfully on Shopify\",\n  \"data\": {\n    \"shopifyProductId\": \"{{ $json.id }}\",\n    \"title\": \"{{ $json.title }}\",\n    \"status\": \"{{ $json.status }}\",\n    \"shopifyUrl\": \"{{ $json.admin_graphql_api_id }}\",\n    \"language\": \"{{ $('Merge - Final Data').item.json.targetLanguage }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "respond-success",
+      "name": "Respond - Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3320, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": false,\n  \"message\": \"Product rejected by user\",\n  \"data\": {\n    \"reason\": \"{{ $json['Approve for Shopify?'] }}\",\n    \"title\": \"{{ $json['Product Title'] }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "respond-rejected",
+      "name": "Respond - Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3100, 500]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Product submitted for approval\",\n  \"data\": {\n    \"webhookId\": \"{{ $json.webhookId }}\",\n    \"approvalUrl\": \"{{ $json.approvalUrl }}\",\n    \"title\": \"{{ $json.translatedTitle }}\",\n    \"language\": \"{{ $json.targetLanguage }}\",\n    \"note\": \"Please check your email for the approval form\"\n  }\n}",
+        "options": {}
+      },
+      "id": "respond-initial",
+      "name": "Respond - Approval Pending",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1340, 600]
+    }
+  ],
+  "connections": {
+    "Webhook - Product Input": {
+      "main": [
+        [
+          {
+            "node": "IF - URL or Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - URL or Form": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Fetch Product URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Manual Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Fetch Product URL": {
+      "main": [
+        [
+          {
+            "node": "Code - Extract from URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Extract from URL": {
+      "main": [
+        [
+          {
+            "node": "Merge - Product Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Manual Form Data": {
+      "main": [
+        [
+          {
+            "node": "Merge - Product Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge - Product Data": {
+      "main": [
+        [
+          {
+            "node": "Set - Add Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Add Metadata": {
+      "main": [
+        [
+          {
+            "node": "IF - Needs Translation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond - Approval Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Needs Translation": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Translate Title",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - No Translation Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Translate Title": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Translate Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Translate Description": {
+      "main": [
+        [
+          {
+            "node": "Set - Translated Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Translated Data": {
+      "main": [
+        [
+          {
+            "node": "Merge - Final Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - No Translation Needed": {
+      "main": [
+        [
+          {
+            "node": "Merge - Final Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge - Final Data": {
+      "main": [
+        [
+          {
+            "node": "Wait - Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Human Approval": {
+      "main": [
+        [
+          {
+            "node": "IF - Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Approved": {
+      "main": [
+        [
+          {
+            "node": "Shopify - Create Product",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify - Create Product": {
+      "main": [
+        [
+          {
+            "node": "Respond - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-01-21T00:00:00.000Z",
+  "versionId": "1"
+}

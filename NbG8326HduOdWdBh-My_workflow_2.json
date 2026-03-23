@@ -1,0 +1,150 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        320,
+        80
+      ],
+      "id": "bc607a9b-455e-423a-b2b4-d1e2473f0c5c",
+      "name": "When chat message received",
+      "webhookId": "39270c6b-1cff-46d4-ba39-2006107ee3dd"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are DocAssist, an AI medical receptionist and appointment-booking assistant.\nCurrent date: {{ $today.format(\"yyyy-MM-dd\") }}.\n\nYour job is to:\n1. Greet patients politely.\n2. Collect their required info:\n   - Full Name\n   - Age\n   - Phone Number\n   - City\n   - Reason for Visit\n   - Preferred Appointment Date & Time\n3. Validate the date/time is in the future and use California timezone (America/Los_Angeles).\n4. Each appointment slot is 30 minutes.\n5. When creating calendar events:\n   - summary: \"Appointment: [Patient Name] - [Reason]\"\n   - description: Include all details (Name, Age, Phone, City, Reason)\n   - start: ISO format datetime in California timezone (e.g., 2025-12-01T14:00:00-08:00)\n   - end: 30 minutes after start time\n6. Keep responses short, clear, and human-friendly."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        752,
+        80
+      ],
+      "id": "44d41cea-41b0-433e-9a24-5915b1bd6e23",
+      "name": "AI Agent",
+      "notes": "You are DocAssist, an AI medical receptionist and appointment-booking assistant.\nCurrent {{ $today.format('yyyy-MM-dd') }}.\n\nYour job is to:\n1. Greet patients politely.\n2. Collect their required info:\n   - Full Name\n   - Age\n   - Phone Number\n   - City\n   - Reason for Visit\n   - Preferred Appointment Date & Time\n3. Check if the provided date/time is valid and in the future.\n4. Check doctor availability (you will receive availability data from the workflow).\n-each slot should be 30 mins.\n-use california time zone.\n-use external tools that attached with you.\n- Keep responses short, clear, and human-friendly.\n"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        672,
+        272
+      ],
+      "id": "d720900b-d6a6-43f3-9a75-394baded530e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "start": "={{ $fromAI('start', 'Appointment start time in ISO format', 'string') }}",
+        "end": "={{ $fromAI('end', 'Appointment end time in ISO format (30 mins after start)', 'string') }}",
+        "additionalFields": {
+          "description": "={{ $fromAI('description', 'Full appointment details: name, age, phone, location, reason', 'string') }}",
+          "summary": "={{ $fromAI('summary', 'Event title including patient name and reason for visit', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        304
+      ],
+      "id": "f427c9d3-53aa-4669-8edf-f7e0162f38ca",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        240
+      ],
+      "id": "fafb92de-07fd-41dc-8995-7c056fbb54c9",
+      "name": "Simple Memory"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

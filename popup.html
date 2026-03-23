@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=380">
+  <title>Meta AI Chat Automation – n8n</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-icon">⚡</div>
+      <div>
+        <h1>Meta AI Chat Automation</h1>
+        <p>n8n Chat Node Automation</p>
+      </div>
+      <a class="settings-link" id="openSettings" title="Settings">⚙</a>
+    </div>
+
+    <!-- Prompt Section -->
+    <div class="section">
+      <div class="section-title">Prompts</div>
+      <textarea class="prompt-textarea" id="promptInput" placeholder="Enter your prompts here… (one per line)"></textarea>
+      <div class="file-upload">
+        <label class="file-btn" for="fileInput">📁 Upload .txt / .csv</label>
+        <input type="file" id="fileInput" accept=".txt,.csv" style="display:none">
+        <span class="file-name" id="fileName">No file selected</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-badge">Total<strong id="totalPrompts">0</strong></div>
+        <div class="stat-badge">Current<strong id="currentPrompt">0/0</strong></div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="section">
+      <div class="section-title">Controls</div>
+      <div class="controls-row">
+        <button class="btn btn-run" id="btnRun">▶ Run</button>
+        <button class="btn btn-stop" id="btnStop" disabled>■ Stop</button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Auto Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="autoMode">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="delay-row">
+        <span class="delay-label">Delay after success (s):</span>
+        <input type="number" class="delay-input" id="delayInput" value="3" min="1" max="120">
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="section">
+      <div class="section-title">Status</div>
+      <div class="status-indicator">
+        <span class="status-dot idle" id="statusDot"></span>
+        <span class="status-text" id="statusText">Idle</span>
+        
+        <span class="elapsed-time" id="elapsedTime"></span>
+      </div>
+      <div class="progress-header">
+        <span class="progress-label" id="progressLabel">0%</span>
+        <span class="progress-count" id="progressCount">0 / 0</span>
+      </div>
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <div class="prompt-list-container" id="promptListContainer">
+        <div class="prompt-list" id="promptList"></div>
+      </div>
+      <div class="response-preview" id="responsePreview">No response yet.</div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <a class="footer-btn" href="https://whatsapp.com/channel/0029Vb5pEK34tRrkKVuBCy0Q" target="_blank" rel="noopener">Join Us</a>
+      <div class="footer-credit">Created by Agent Numan</div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

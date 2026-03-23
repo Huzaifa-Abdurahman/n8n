@@ -1,0 +1,679 @@
+{
+  "name": "Meta AI Video & Images Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3968,
+        424
+      ],
+      "id": "4e2c4775-6949-4ba1-905d-f51c79e63fb5",
+      "name": "Wait",
+      "webhookId": "ad879ec6-6098-4b23-a978-8fee510efbe6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://meta.ai/api/graphql",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "multipart/mixed, application/json"
+            },
+            {
+              "name": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "origin",
+              "value": "https://meta.ai"
+            },
+            {
+              "name": "referer",
+              "value": "https://meta.ai/"
+            },
+            {
+              "name": "sec-ch-prefers-color-scheme",
+              "value": "dark"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-origin"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "cookie",
+              "value": "ENTER YOU COOKES HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"doc_id\": \"458b6c2a23bac04697d6c7749d851ba9\",\n  \"variables\": {\n    \"id\": \"{{ $('Generate UUIDs').item.json.conversationId }}\",\n    \"artifactId\": null,\n    \"includeArtifact\": false,\n    \"includeMessageList\": true\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3744,
+        424
+      ],
+      "id": "8e90b9a9-4561-462f-bf75-7a6802b4aae4",
+      "name": "Get Video"
+    },
+    {
+      "parameters": {
+        "jsCode": "const responseText = $input.first().json.data || JSON.stringify($input.first().json);\n\n// Parse response (may be nested JSON)\nlet data;\ntry {\n  data = typeof responseText === 'string' ? JSON.parse(responseText) : responseText;\n} catch (e) {\n  data = $input.first().json;\n}\n\n// Recursively find video objects\nfunction findVideos(obj, depth = 0) {\n  const videos = [];\n  if (depth > 15 || !obj) return videos;\n  \n  if (typeof obj === 'object' && !Array.isArray(obj)) {\n    // Check if this looks like a video\n    if (obj.id && obj.hasOwnProperty('url') && obj.__typename) {\n      videos.push({ id: obj.id, url: obj.url || null });\n    } else {\n      for (const val of Object.values(obj)) {\n        videos.push(...findVideos(val, depth + 1));\n      }\n    }\n  } else if (Array.isArray(obj)) {\n    for (const item of obj) {\n      videos.push(...findVideos(item, depth + 1));\n    }\n  }\n  return videos;\n}\n\nconst allVideos = findVideos(data);\nconst readyVideos = allVideos.filter(v => v.url);\nconst allReady = readyVideos.length >= 4;\n\nreturn [{\n  json: {\n    allReady,\n    readyCount: readyVideos.length,\n    totalCount: allVideos.length,\n    videos: readyVideos,\n    conversationId: $('Generate UUIDs').item.json.conversationId,\n    prompt: $('Generate UUIDs').item.json.prompt,\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3520,
+        352
+      ],
+      "id": "1e9fc564-d46a-486a-b8d1-1daed808bd59",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate UUID v4 without crypto\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\n\n// Generate 19-digit numeric ID\nfunction generateUniqueMessageId() {\n  const randomPart = Math.floor(Math.random() * 1e19).toString();\n  return randomPart.padStart(19, '0').slice(0, 19);\n}\n\nconst conversationId = uuid();\nconst userMessageId = uuid();\nconst assistantMessageId = uuid();\nconst userUniqueMessageId = generateUniqueMessageId();\nconst turnId = uuid();\nconst promptSessionId = uuid();\n\nreturn [{\n  json: {\n    prompt: $input.first().json.prompt,\n    conversationId,\n    userMessageId,\n    assistantMessageId,\n    userUniqueMessageId,\n    turnId,\n    promptSessionId,\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4416,
+        424
+      ],
+      "id": "b60ffa61-98fe-408d-a093-09efa27e0fb1",
+      "name": "Generate UUIDs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4e957a0f-c86c-4c0e-a708-e3ffaa713b7b",
+              "leftValue": "={{ $json.allReady }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3296,
+        352
+      ],
+      "id": "7b6d5284-d3d8-4dd0-90e6-e9f50eea6943",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3072,
+        520
+      ],
+      "id": "079de828-5df9-4f2e-af3d-8b94c8fe507e",
+      "name": "Wait1",
+      "webhookId": "cb9c7162-d510-4e25-9a9b-79daaf444ccb"
+    },
+    {
+      "parameters": {
+        "jsCode": "const videos = $input.first().json.videos || [];\n\n// Take only first 4 videos\nconst firstFour = videos.slice(0, 4);\n\nreturn firstFour.map((video, index) => ({\n  json: {\n    id: video.id,\n    url: video.url,\n    index: index + 1,\n    filename: `meta_video_${index + 1}.mp4`\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3072,
+        304
+      ],
+      "id": "e5594c9c-1dee-4fef-bc97-777148a6ae2c",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2848,
+        304
+      ],
+      "id": "49fdfa0a-8d69-4c76-98c1-7ca25d81b886",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "name": "={{ $('When chat message received').item.json.chatInput }}{{ $('When chat message received').item.json.sessionId }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "129uqPaUppGr5_BkOkBVNXASNPMrp65tj",
+          "mode": "list",
+          "cachedResultName": "Meta AI videos3",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/129uqPaUppGr5_BkOkBVNXASNPMrp65tj"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -2624,
+        304
+      ],
+      "id": "8a9a1a6c-f03f-47da-9c44-5621636e7de3",
+      "name": "Google Drive",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2C0YUf1KmQLiIFJf",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -4640,
+        544
+      ],
+      "id": "1725396f-2828-4b64-8cc5-399de6d95bf8",
+      "name": "When chat message received",
+      "webhookId": "cf29a054-19e4-4554-8041-fd631f94347c"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://meta.ai/api/graphql",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "text/event-stream"
+            },
+            {
+              "name": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "origin",
+              "value": "https://meta.ai"
+            },
+            {
+              "name": "referer",
+              "value": "https://meta.ai/"
+            },
+            {
+              "name": "sec-ch-prefers-color-scheme",
+              "value": "dark"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-origin"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "cookie",
+              "value": "ENTER YOU COOKES HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"doc_id\": \"9d1cbdc2209964994658a3eff662a0eb\",\n  \"variables\": {\n    \"conversationId\": \"{{ $json.conversationId }}\",\n    \"content\": \"Animate {{ $('When chat message received').item.json.chatInput }}\",\n    \"userMessageId\": \"{{ $json.userMessageId }}\",\n    \"assistantMessageId\": \"{{ $json.assistantMessageId }}\",\n    \"userUniqueMessageId\": \"{{ $json.userUniqueMessageId }}\",\n    \"turnId\": \"{{ $json.turnId }}\",\n    \"spaceId\": null,\n    \"mode\": \"create\",\n    \"rewriteOptions\": null,\n    \"attachments\": null,\n    \"mentions\": null,\n    \"clippyIp\": null,\n    \"isNewConversation\": true,\n    \"imagineOperationRequest\": {\n      \"operation\": \"TEXT_TO_VIDEO\",\n      \"textToImageParams\": {\n        \"prompt\": \"{{ $('When chat message received').item.json.chatInput }}\"\n      },\n      \"requestId\": null\n    },\n    \"qplJoinId\": null,\n    \"clientTimezone\": \"Asia/Karachi\",\n    \"developerOverridesForMessage\": null,\n    \"clientLatitude\": null,\n    \"clientLongitude\": null,\n    \"devicePixelRatio\": null,\n    \"entryPoint\": null,\n    \"promptSessionId\": \"{{ $json.promptSessionId }}\",\n    \"promptType\": null,\n    \"conversationStarterId\": null,\n    \"userAgent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36\",\n    \"currentBranchPath\": null,\n    \"promptEditType\": \"new_message\",\n    \"userLocale\": \"en-US\",\n    \"userEventId\": null\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4192,
+        424
+      ],
+      "id": "0d4183b1-41bf-46c4-8229-521a6abdcfe8",
+      "name": "Meta AI Generate Video"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://meta.ai/api/graphql",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "text/event-stream"
+            },
+            {
+              "name": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "name": "origin",
+              "value": "https://meta.ai"
+            },
+            {
+              "name": "referer",
+              "value": "https://meta.ai/"
+            },
+            {
+              "name": "sec-ch-prefers-color-scheme",
+              "value": "dark"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "name": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "name": "sec-fetch-site",
+              "value": "same-origin"
+            },
+            {
+              "name": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "cookie",
+              "value": "ENTER YOUR COOKIES HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"doc_id\": \"9d1cbdc2209964994658a3eff662a0eb\",\n  \"variables\": {\n    \"conversationId\": \"{{ $json.conversationId }}\",\n    \"content\": \"imagine {{ $json.prompt }}\",\n    \"userMessageId\": \"{{ $json.userMessageId }}\",\n    \"assistantMessageId\": \"{{ $json.assistantMessageId }}\",\n    \"userUniqueMessageId\": \"{{ $json.userUniqueMessageId }}\",\n    \"turnId\": \"{{ $json.turnId }}\",\n    \"spaceId\": null,\n    \"mode\": \"create\",\n    \"rewriteOptions\": null,\n    \"attachments\": null,\n    \"mentions\": null,\n    \"clippyIp\": null,\n    \"isNewConversation\": true,\n    \"imagineOperationRequest\": {\n      \"operation\": \"TEXT_TO_IMAGE\",\n      \"textToImageParams\": {\n        \"prompt\": \"{{ $json.prompt }}\"\n      },\n      \"requestId\": null\n    },\n    \"qplJoinId\": null,\n    \"clientTimezone\": \"Asia/Karachi\",\n    \"developerOverridesForMessage\": null,\n    \"clientLatitude\": null,\n    \"clientLongitude\": null,\n    \"devicePixelRatio\": null,\n    \"entryPoint\": null,\n    \"promptSessionId\": \"{{ $json.promptSessionId }}\",\n    \"promptType\": null,\n    \"conversationStarterId\": null,\n    \"userAgent\": \"Mozilla/5.0\",\n    \"currentBranchPath\": null,\n    \"promptEditType\": \"new_message\",\n    \"userLocale\": \"en-US\",\n    \"userEventId\": null\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4192,
+        832
+      ],
+      "id": "b51c316c-cbc8-438f-b34c-71d1c53d8bef",
+      "name": "Meta AI Generate Image"
+    },
+    {
+      "parameters": {
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\n\nfunction random19Digit() {\n  return Math.floor(1000000000000000000 + Math.random() * 9000000000000000000).toString();\n}\n\nconst conversationId = uuid();\nconst userMessageId = uuid();\nconst assistantMessageId = uuid();\nconst userUniqueMessageId = random19Digit();\nconst turnId = uuid();\nconst promptSessionId = uuid();\n\nreturn [{\n  json: {\n    prompt: $input.first().json.chatInput,\n    conversationId,\n    userMessageId,\n    assistantMessageId,\n    userUniqueMessageId,\n    turnId,\n    promptSessionId,\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4416,
+        832
+      ],
+      "id": "81332d38-f579-4a5d-93a9-67e78299d9a8",
+      "name": "Generate UUIDs1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -3744,
+        832
+      ],
+      "id": "94b5f8ce-a90f-4376-8bc8-0596434f23e2",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3456,
+        944
+      ],
+      "id": "f0f1b9b0-bc5b-417e-b1f7-c11cbd51902b",
+      "name": "Get Images",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.data || \"\";\n\nconst imageUrls = new Set();\n\n// Parse each SSE line as JSON instead of using regex\n// (regex strips query params like oh= and oe= which CDN requires)\nfor (const line of raw.split('\\n')) {\n  const trimmed = line.trim();\n  if (!trimmed.startsWith('data:')) continue;\n  const jsonStr = trimmed.slice(5).trim();\n  if (!jsonStr) continue;\n\n  let obj;\n  try { obj = JSON.parse(jsonStr); } catch(e) { continue; }\n\n  // Recursively find all image URLs in the parsed object\n  findImages(obj, imageUrls);\n}\n\nfunction findImages(obj, urlSet, depth = 0) {\n  if (depth > 15 || !obj) return;\n\n  if (typeof obj === 'object' && !Array.isArray(obj)) {\n    const typename = obj.__typename || '';\n\n    // Match image result objects - same logic as meta_video.py\n    if (typename === 'GeneratedImage' || typename === 'ImagineResult') {\n      const url = obj.url || obj.uri || obj.previewUrl;\n      if (url && url.startsWith('https://')) urlSet.add(url);\n      return; // don't recurse into this node's children\n    }\n\n    // Also catch raw url/uri fields inside imagineCard results\n    if (obj.uri && typeof obj.uri === 'string' && obj.uri.startsWith('https://scontent')) {\n      urlSet.add(obj.uri);\n    }\n\n    for (const val of Object.values(obj)) {\n      findImages(val, urlSet, depth + 1);\n    }\n  } else if (Array.isArray(obj)) {\n    for (const item of obj) {\n      findImages(item, urlSet, depth + 1);\n    }\n  }\n}\n\nconst uniqueUrls = [...imageUrls];\n\nif (uniqueUrls.length === 0) {\n  throw new Error('No image URLs found in SSE response — generation may still be in progress');\n}\n\nreturn uniqueUrls.map(url => ({ json: { url } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3968,
+        832
+      ],
+      "id": "1b14be06-5be6-49de-be87-a4f395eb3e5f",
+      "name": "Link"
+    },
+    {
+      "parameters": {
+        "name": "={{ $('When chat message received').item.json.chatInput }}{{ $('When chat message received').item.json.sessionId }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1dapbg5ziWdTtfTGJEYiaMcW3DQHcTmjx",
+          "mode": "list",
+          "cachedResultName": "Meta ai Images",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1dapbg5ziWdTtfTGJEYiaMcW3DQHcTmjx"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -3488,
+        736
+      ],
+      "id": "fabe86ed-f2c4-45ed-ae3c-d8f3ad0c9945",
+      "name": "Google Drive1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2C0YUf1KmQLiIFJf",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate UUIDs": {
+      "main": [
+        [
+          {
+            "node": "Meta AI Generate Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Generate UUIDs1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate UUIDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta AI Generate Video": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate UUIDs1": {
+      "main": [
+        [
+          {
+            "node": "Meta AI Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta AI Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Google Drive1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Images": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4bc250d2-ae26-4ce0-be41-761ed135ef98",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6fb561771f5b0e930a78c00e0ffb1d515ea695b3db70d72d89e2d2bb87043d1f"
+  },
+  "id": "BBie4XTivD1lSPDe",
+  "tags": []
+}

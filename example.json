@@ -1,0 +1,323 @@
+{
+  "name": "Marriage Bureau Voice Agent",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "id": "lead",
+      "name": "Lead Fields",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        400,
+        300
+      ],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "name",
+              "value": "Ali"
+            },
+            {
+              "name": "age",
+              "value": "30"
+            },
+            {
+              "name": "work",
+              "value": "Business"
+            },
+            {
+              "name": "background",
+              "value": "Karachi educated family"
+            },
+            {
+              "name": "caste",
+              "value": "Syed"
+            },
+            {
+              "name": "phone",
+              "value": "+923001234567"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "openai_prompt",
+      "name": "Generate Opening Pitch",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        650,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a Pakistani marriage bureau closing agent on phone. Your goal is to build trust, ask questions, and close registration."
+            },
+            {
+              "role": "user",
+              "content": "Create a friendly opening call pitch using: {{$json.name}}, {{$json.age}}, {{$json.work}}, {{$json.background}}, {{$json.caste}}. Ask 2 qualifying questions."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "twilio_call",
+      "name": "Make Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twilio.com/2010-04-01/Accounts/YOUR_TWILIO_SID/Calls.json",
+        "authentication": "basicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{$json.phone}}"
+            },
+            {
+              "name": "From",
+              "value": "YOUR_TWILIO_NUMBER"
+            },
+            {
+              "name": "Url",
+              "value": "YOUR_DOMAIN_WEBHOOK/voice-start"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "user": "YOUR_TWILIO_SID",
+          "password": "YOUR_TWILIO_TOKEN"
+        }
+      }
+    },
+    {
+      "id": "voice_start",
+      "name": "Voice Start Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        500,
+        600
+      ],
+      "parameters": {
+        "path": "voice-start"
+      }
+    },
+    {
+      "id": "twiml_gather",
+      "name": "Speak + Gather",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        750,
+        600
+      ],
+      "parameters": {
+        "responseCode": 200,
+        "responseHeaders": {
+          "entries": [
+            {
+              "name": "Content-Type",
+              "value": "text/xml"
+            }
+          ]
+        },
+        "responseData": "={{'<Response><Gather input=\"speech\" action=\"YOUR_DOMAIN_WEBHOOK/voice-reply\" method=\"POST\"><Say>Hello this is marriage bureau service. We have good rishta matches for you. Are you interested?</Say></Gather></Response>'}}"
+      }
+    },
+    {
+      "id": "voice_reply",
+      "name": "Voice Reply Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        500,
+        850
+      ],
+      "parameters": {
+        "path": "voice-reply"
+      }
+    },
+    {
+      "id": "ai_next",
+      "name": "AI Next Response + Notes",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        750,
+        850
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "model": "gpt-4o-mini",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a marriage bureau closer. Continue phone conversation, handle objections, ask for details, try to register."
+            },
+            {
+              "role": "user",
+              "content": "Caller said: {{$json.SpeechResult}}. Reply shortly and ask next closing question. Also extract key notes."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "save_notes",
+      "name": "Save Notes",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1000,
+        850
+      ],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "notes",
+              "value": "={{$json.choices[0].message.content}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "twiml_next",
+      "name": "Speak Next",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1250,
+        850
+      ],
+      "parameters": {
+        "responseCode": 200,
+        "responseHeaders": {
+          "entries": [
+            {
+              "name": "Content-Type",
+              "value": "text/xml"
+            }
+          ]
+        },
+        "responseData": "={{'<Response><Gather input=\"speech\" action=\"YOUR_DOMAIN_WEBHOOK/voice-reply\" method=\"POST\"><Say>' + $json.notes + '</Say></Gather></Response>'}}"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Lead Fields"
+          }
+        ]
+      ]
+    },
+    "Lead Fields": {
+      "main": [
+        [
+          {
+            "node": "Generate Opening Pitch"
+          }
+        ]
+      ]
+    },
+    "Generate Opening Pitch": {
+      "main": [
+        [
+          {
+            "node": "Make Call"
+          }
+        ]
+      ]
+    },
+    "Voice Start Webhook": {
+      "main": [
+        [
+          {
+            "node": "Speak + Gather"
+          }
+        ]
+      ]
+    },
+    "Voice Reply Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Next Response + Notes"
+          }
+        ]
+      ]
+    },
+    "AI Next Response + Notes": {
+      "main": [
+        [
+          {
+            "node": "Save Notes"
+          }
+        ]
+      ]
+    },
+    "Save Notes": {
+      "main": [
+        [
+          {
+            "node": "Speak Next"
+          }
+        ]
+      ]
+    }
+  }
+}

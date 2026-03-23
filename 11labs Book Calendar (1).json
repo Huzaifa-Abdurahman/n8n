@@ -1,0 +1,238 @@
+{
+  "name": "11labs book calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5eba18a0-22d8-4d3b-a5a5-753fbc814c95",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -3280,
+        640
+      ],
+      "id": "93bac571-1836-4633-9168-b418b0b660fb",
+      "name": "Webhook",
+      "webhookId": "5eba18a0-22d8-4d3b-a5a5-753fbc814c95"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        -3024,
+        640
+      ],
+      "id": "88184609-b0f6-4be0-b189-be07bd0734e9",
+      "name": "Date & Time"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Book the users specified using the 'Calendar' tool and the provided {{ $('Webhook').item.json.body.Date }} and {{ $('Webhook').item.json.body.Time }}. The meeting will last a duration of only 30 minutes. If there's any weird hyphens in the email here then you must fix it so that the email is in proper format for booking and insert that email into the attendees variable in the google calendar tool you're given access to. If there's seemingly no issues with the email then you don't need to fix it. \n\nEmail: {{ $('Webhook').item.json.body.email }}\nName: {{ $('Webhook').item.json.body.fullName }}",
+        "options": {
+          "systemMessage": "=Configure the output to have the following structure:\n1. Success Message\n2. Confirmed Meeting date and time\n\nExample:\nThe meeting has been successfully scheduled for March 17, 2025, from 2:00 PM to 2:30 PM. "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -2752,
+        640
+      ],
+      "id": "abcfd3e0-a171-434e-88cc-f44ffde98905",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -2864,
+        864
+      ],
+      "id": "84d713eb-b0ff-4c03-adb3-cde9fecb5a9f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "gXgJEgJjDzYaPnsd",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "nick@reprisesai.com",
+          "mode": "list",
+          "cachedResultName": "nick@reprisesai.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "useDefaultReminders": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Use_Default_Reminders', ``, 'boolean') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('attendees0_Attendees', ``, 'string') }}"
+          ],
+          "summary": "={{ $('Webhook').item.json.body.fullName }} and Riverside Discovery Call"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -2480,
+        880
+      ],
+      "id": "906527c4-e5d6-4f70-9416-af7a79dfa349",
+      "name": "Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "Wtd5DYOBYS98T8Km",
+          "name": "nick@reprisesai.com"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"results\": [\n    {\n      \"toolCallId\": \"{{ $('Webhook').item.json.webhookUrl }}\",\n      \"result\": \"{{ $json.output }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -2320,
+        640
+      ],
+      "id": "c627fb75-a96f-41ae-bfcb-8d4ac1f2b9e5",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "reprise.app.n8n.cloud",
+            "user-agent": "ElevenLabs/1.0",
+            "content-length": "94",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "34.59.11.47",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "US",
+            "cf-ray": "9765e42d11896210-ORD",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "x-forwarded-for": "34.59.11.47, 172.69.7.20",
+            "x-forwarded-host": "reprise.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-2-ddc688d69-6987q",
+            "x-is-trusted": "yes",
+            "x-real-ip": "34.59.11.47"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "Date": "2025-09-01",
+            "fullName": "Nick Paruski",
+            "Time": "10:00",
+            "email": "Nick@gmail.com"
+          },
+          "webhookUrl": "https://reprise.app.n8n.cloud/webhook/5eba18a0-22d8-4d3b-a5a5-753fbc814c95",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Date & Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "07c66605-9142-4132-af70-0b3d811eac0d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "80868c6faaefe32f23363c3593878f9dc4b2470f6611e5a958f476842a987c73"
+  },
+  "id": "jBPdIlLCDo2prpeC",
+  "tags": []
+}

@@ -1,0 +1,244 @@
+{
+  "name": "AI Ad Video Generator - Simple (AIML Only)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ad-generator",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-start",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "simple-ad-gen"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-input",
+              "leftValue": "={{ $json.body.inputType }}",
+              "rightValue": "url",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-url-or-form",
+      "name": "IF URL or Form",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.productUrl }}",
+        "options": {}
+      },
+      "id": "get-url-content",
+      "name": "HTTP Request - Get URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [650, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $input.first().json.data;\n\nfunction extractMeta(html, property) {\n  const regex = new RegExp(`<meta[^>]*(?:property|name)=[\"']${property}[\"'][^>]*content=[\"']([^\"']*)[\"']`, 'i');\n  const match = html.match(regex);\n  if (match) return match[1];\n  const regex2 = new RegExp(`<meta[^>]*content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']${property}[\"']`, 'i');\n  const match2 = html.match(regex2);\n  return match2 ? match2[1] : '';\n}\n\nfunction extractText(html, tag) {\n  const regex = new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)</${tag}>`, 'gi');\n  const matches = html.match(regex);\n  if (matches && matches.length > 0) {\n    return matches[0].replace(/<[^>]*>/g, '').trim();\n  }\n  return '';\n}\n\nconst title = extractMeta(html, 'og:title') || extractText(html, 'title') || 'Product';\nconst description = extractMeta(html, 'og:description') || extractMeta(html, 'description') || '';\nconst imageUrl = extractMeta(html, 'og:image') || '';\n\nreturn {\n  json: {\n    title: title.substring(0, 200),\n    description: description.substring(0, 500),\n    imageUrl: imageUrl\n  }\n};"
+      },
+      "id": "extract-from-url",
+      "name": "Extract Product Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-title",
+              "name": "title",
+              "value": "={{ $json.body.title }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-desc",
+              "name": "description",
+              "value": "={{ $json.body.description }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-image",
+              "name": "imageUrl",
+              "value": "={{ $json.body.imageUrl || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-form-data",
+      "name": "Set Form Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst title = data.title || 'Product';\nconst description = data.description || '';\n\nconst text = (title + ' ' + description).toLowerCase();\n\nlet category = 'general';\nif (/\\b(phone|laptop|computer|tech|software|app|smart)\\b/.test(text)) category = 'tech';\nelse if (/\\b(clothing|fashion|dress|style|wear)\\b/.test(text)) category = 'fashion';\nelse if (/\\b(food|restaurant|cafe|delicious|taste)\\b/.test(text)) category = 'food';\nelse if (/\\b(beauty|cosmetic|skin|makeup)\\b/.test(text)) category = 'beauty';\nelse if (/\\b(fitness|gym|workout|health)\\b/.test(text)) category = 'fitness';\n\nconst prompts = {\n  tech: `Create a 15-second product video ad:\n\nOPENING (0-3s): Show frustrated person struggling with old/slow technology, messy cables, confusion\nVISUALS: Dark, cluttered, stressed expressions\n\nSOLUTION (3-8s): \"${title}\" appears with smooth glow effect, clean modern design\nVISUALS: Bright lighting, product center screen, sleek animation\nTEXT: \"${title}\" bold modern font\n\nBENEFITS (8-13s): Show product working perfectly - fast, efficient, happy user\nVISUALS: Split screen showing multiple features, smooth UI, satisfied smiles\nHIGHLIGHT: Speed, ease of use, modern design\n\nCTA (13-15s): \"Upgrade Your Life Today\"\nVISUALS: Product glowing, call-to-action button pulsing\n\nSTYLE: Modern, tech-focused, professional\nCOLORS: Blue, white, minimalist\nPACE: Fast cuts, energetic\nMUSIC: Upbeat electronic`,\n\n  fashion: `Create a 15-second fashion video ad:\n\nOPENING (0-4s): Beautiful model in stunning location, golden hour lighting\nVISUALS: Slow motion, cinematic, dreamy atmosphere\nMOOD: Aspirational, elegant, confident\n\nPRODUCT (4-9s): \"${title}\" showcased naturally - fabric flowing, details visible\nVISUALS: Close-ups of texture, fit, style\nTEXT: \"${title}\" elegant script font\nEMPHASIS: Quality, style, confidence\n\nLIFESTYLE (9-13s): Model living best life - walking confidently, turning heads\nVISUALS: Warm tones, premium feel, admiring glances\nEMOTION: Confidence, beauty, success\n\nCTA (13-15s): \"Elevate Your Style\"\nVISUALS: Product shot with shimmer effect\n\nSTYLE: Cinematic, luxurious, aspirational\nCOLORS: Warm, gold, premium\nPACE: Smooth, confident\nMUSIC: Sophisticated, inspiring`,\n\n  food: `Create a 15-second food video ad:\n\nOPENING (0-3s): Quick montage of excited people, unboxing, reactions\nVISUALS: User-generated content style, authentic, energetic\nTEXT: \"Everyone's Talking About ${title}\"\n\nSOCIAL PROOF (3-8s): Multiple shots of people enjoying, sharing, posting\nVISUALS: Split screens, various ages and settings\nTEXT OVERLAYS: \"⭐⭐⭐⭐⭐\", \"#1 Rated\", \"50,000+ Happy Customers\"\nEMPHASIS: Popularity, quality, satisfaction\n\nFOOD SHOTS (8-12s): Close-up of delicious food - steam rising, cheese melting, perfect presentation\nVISUALS: Slow motion, vibrant colors, mouth-watering\nEMOTION: Desire, satisfaction, joy\n\nCTA (12-15s): \"Order Now - Limited Time\"\nVISUALS: Product with urgency indicator\n\nSTYLE: Viral, social media native, authentic\nCOLORS: Vibrant, appetizing, warm\nPACE: Very fast, TikTok style\nMUSIC: Trending, energetic`,\n\n  general: `Create a 15-second story-driven ad:\n\nCHARACTER (0-4s): Relatable person in everyday situation, subtle problem hint\nVISUALS: POV shot, intimate, authentic\nMOOD: Relatable, real, human\n\nDISCOVERY (4-8s): Character discovers \"${title}\" - eyes light up, interest sparked\nVISUALS: Smooth reveal, natural integration\nTEXT: \"${title}\" appears organically\nEMOTION: Curiosity, hope, excitement\n\nTRANSFORMATION (8-13s): Life improves - happy moments, success, satisfaction\nVISUALS: Color shifts from muted to vibrant\nMONTAGE: Quick positive moments\nEMOTION: Joy, relief, achievement\n\nRESOLUTION (13-15s): Happy ending with product\nTEXT: \"Your Story Starts Here\"\nVISUALS: Confident smile, bright future\n\nSTYLE: Narrative, emotional, human\nCOLORS: Warm, evolving, hopeful\nPACE: Building momentum\nMUSIC: Emotional journey`\n};\n\nconst selectedPrompt = prompts[category] || prompts.general;\n\nconst finalPrompt = `${selectedPrompt}\\n\\nPRODUCT DETAILS:\\nName: ${title}\\nDescription: ${description}\\n\\nTECHNICAL:\\n- Duration: 15 seconds\\n- Format: MP4, 1080p\\n- Style: Professional, photorealistic\\n- Smooth transitions\\n- Mobile-optimized`;\n\nreturn {\n  json: {\n    prompt: finalPrompt,\n    title: title,\n    description: description,\n    category: category\n  }\n};"
+      },
+      "id": "generate-prompt",
+      "name": "Generate AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.aimlapi.com/v2/generate/video/luma-photon/generation",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"luma-photon\",\n  \"prompt\": \"{{ $json.prompt }}\",\n  \"aspect_ratio\": \"16:9\"\n}",
+        "options": {}
+      },
+      "id": "aiml-video",
+      "name": "AIML API - Generate Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Video generation started\",\n  \"data\": {\n    \"productTitle\": \"{{ $json.title }}\",\n    \"category\": \"{{ $json.category }}\",\n    \"status\": \"processing\",\n    \"videoId\": \"{{ $('AIML API - Generate Video').item.json.id || 'pending' }}\",\n    \"estimatedTime\": \"30-60 seconds\",\n    \"videoUrl\": \"{{ $('AIML API - Generate Video').item.json.video_url || $('AIML API - Generate Video').item.json.output?.video || 'Processing...' }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "respond-success",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1450, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF URL or Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF URL or Form": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Get URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Get URL": {
+      "main": [
+        [
+          {
+            "node": "Extract Product Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Product Info": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Form Data": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "AIML API - Generate Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AIML API - Generate Video": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-01-21T00:00:00.000Z",
+  "versionId": "2"
+}

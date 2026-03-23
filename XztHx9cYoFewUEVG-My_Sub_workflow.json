@@ -1,0 +1,49 @@
+{
+  "name": "My Sub-workflow",
+  "nodes": [
+    {
+      "type": "@n8n/n8n-nodes-langchain.lmOpenHuggingFaceInference",
+      "typeVersion": 1,
+      "position": [
+        5536,
+        1152
+      ],
+      "id": "cb02bdfe-d892-4be9-af41-3665ae5602ef",
+      "name": "Hugging Face Inference Model",
+      "disabled": false,
+      "parameters": {
+        "notice": "",
+        "model": "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell",
+        "options": {}
+      },
+      "issues": {},
+      "credentials": {
+        "huggingFaceApi": {
+          "id": "I95bhjQR51qpIqPU",
+          "name": "HuggingFaceApi account"
+        }
+      }
+    },
+    {
+      "id": "c19002dc-3184-477c-ad6b-164737d67495",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        5328,
+        1152
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    }
+  ],
+  "connections": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}

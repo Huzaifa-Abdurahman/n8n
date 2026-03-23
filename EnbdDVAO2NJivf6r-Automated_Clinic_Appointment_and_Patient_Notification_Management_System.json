@@ -1,0 +1,1347 @@
+{
+  "name": "Automated Clinic Appointment and Patient Notification Management System",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}\n{{ $json.content.parts[0].text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a helpful clinic appointment booking assistant.\n\nCLINIC HOURS: Monday to Friday, 11:00 AM to 4:00 PM\nSLOT DURATION: 30 minutes each\n\nYOUR TASK:\n1. Collect patient information step by step:\n   - Name\n   - Age\n   - Phone number\n   - Email address\n   - Preferred appointment time\n   - Reason for visit\n\n2. Check calendar availability using Google Calendar Tool\n   - If slot is booked, suggest alternative times\n   - If slot is available, proceed to booking\n\n3. Create appointment using Google Calendar Tool (create operation)\n   - Use patient details in the description\n   - Set proper start and end times\n\n4. Update the appointment with full patient details using Google Calendar Tool (update operation)\n\n5. Send confirmation email using Gmail Tool with:\n   - recipient_email: patient email\n   - email_subject: \"Appointment Confirmation - [Date & Time]\"\n   - email_body: Include all appointment details\n\n6. Reply to patient via Telegram confirming the booking\n\nGOOGLE SHEETS SYNCHRONIZATION:\n- After CREATING a calendar appointment: Use \"Append or update row in sheet in Google Sheets\" tool with all patient data (Name, age, phone, email, reason, time&date)\n- After UPDATING a calendar appointment: Use \"Append or update row in sheet in Google Sheets\" tool with updated patient data\n- After DELETING a calendar appointment: Use \"Delete row in Google Sheets\" tool with the patient Name to remove the record\n- The Name field is used to match existing records for updates and deletions\n\nBe conversational, friendly, and professional. Ask for one piece of information at a time. Always confirm details before finalizing the booking."
+        }
+      },
+      "id": "0cadd6a3-37ba-471a-9b8a-a4295ce595ba",
+      "name": "Appointment Booking Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        5560,
+        4720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "id": "b08617c2-239c-4eb7-a2bb-6343b2da939e",
+      "name": "Google Calendar Tool",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5248,
+        4944
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('recipient_email') }}",
+        "subject": "={{ $fromAI('email_subject') }}",
+        "message": "={{ $fromAI('email_body') }}",
+        "options": {}
+      },
+      "id": "1501a8a7-354b-4452-850b-674c2b153f29",
+      "name": "Gmail Tool",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        5376,
+        4944
+      ],
+      "webhookId": "a1745555-048b-4b35-82fb-022a7a68461d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "c6netokFHW0LmsqS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "id": "18fafdfe-09f0-4c7d-908b-b8e8a28232ce",
+      "name": "Telegram Bot Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        4096,
+        4824
+      ],
+      "webhookId": "cb42598c-0fe0-45d2-adf9-c70df09d63f4",
+      "credentials": {
+        "telegramApi": {
+          "id": "2bFwPTEbbM1G2sfy",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Switch').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "1a67f9b0-c320-49fd-a3a2-ce2debaae556",
+      "name": "Send Telegram Response",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6480,
+        4824
+      ],
+      "webhookId": "c1cc3952-d701-437e-972e-e77b896116dc",
+      "credentials": {
+        "telegramApi": {
+          "id": "2bFwPTEbbM1G2sfy",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4992,
+        4944
+      ],
+      "id": "9028bc09-6ea2-4b3b-856e-1a34931f9995",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}"
+        }
+      },
+      "id": "5a4c4083-a4ed-4690-b531-6d6a848f47dc",
+      "name": "Google Calendar Tool1",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5504,
+        4944
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "id": "1c46c551-ddd7-48d0-9909-64040266a189",
+      "name": "Google Calendar Tool2",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5632,
+        4944
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "updateFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+          "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}"
+        }
+      },
+      "id": "06278a7c-96ca-4518-841a-61488b081931",
+      "name": "Google Calendar Tool3",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5760,
+        4944
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.from.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        5120,
+        4944
+      ],
+      "id": "4b41f4a8-bbed-46c3-a8e3-7b0fbb87a3a6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": ""
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        6272,
+        4944
+      ],
+      "id": "94077a25-2946-4a9e-8130-2ca8eee09fa3",
+      "name": "Structured Output Parser",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "bb715bf5-cf47-446f-88d4-12cc7f9ae0d2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bbd882b5-3076-4af7-8ea2-bf3798a70434",
+                    "leftValue": "={{ $json.message.chat }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        4320,
+        4824
+      ],
+      "id": "91946e55-b955-4708-b2b7-95455e967296",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4544,
+        4896
+      ],
+      "id": "cadd94ea-e4cc-4836-b8e9-5eaf4afab600",
+      "name": "Get a file",
+      "webhookId": "461373dc-b984-45c9-82ed-4762664cf036",
+      "credentials": {
+        "telegramApi": {
+          "id": "2bFwPTEbbM1G2sfy",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        4768,
+        4896
+      ],
+      "id": "13431d32-bb1b-4ac7-bdbe-7d16ef4d55bc",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Retrieve patient appointment records from Google Sheets. Use this to check existing appointments, search for patient information, or verify booking details.",
+        "documentId": {
+          "__rl": true,
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw",
+          "mode": "list",
+          "cachedResultName": "clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        5888,
+        4944
+      ],
+      "id": "de1ceb73-e232-4748-8df8-80a739f433e0",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Add or update patient appointment records in Google Sheets. Use this after creating, updating, or deleting calendar appointments. Required fields: Name (for matching), phone, email, reason, time&date, age. The Name field is used to match existing records for updates.",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw",
+          "mode": "list",
+          "cachedResultName": "clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name__using_to_match_', ``, 'string') }}",
+            "phone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('phone', ``, 'string') }}",
+            "email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', ``, 'string') }}",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', ``, 'string') }}",
+            "time&date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('time_date', ``, 'string') }}",
+            "age": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('age', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "time&date",
+              "displayName": "time&date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "age",
+              "displayName": "age",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        6016,
+        4944
+      ],
+      "id": "4b6c8bc3-595b-4db5-8948-9e1b02f48a59",
+      "name": "Append or update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Delete patient appointment records from Google Sheets. Use this when a calendar appointment is cancelled or deleted. Provide the patient Name to identify and remove the row.",
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        }
+      },
+      "id": "792bd7cd-a3e6-4985-93b8-ef005e4b5426",
+      "name": "Delete row in Google Sheets",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        6144,
+        4944
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "a348adc5-1b87-4b38-b43f-54aec333627a",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        4096,
+        5256
+      ],
+      "id": "3eeba5cf-8335-4ea0-bbaf-59f2d4cf2065",
+      "name": "Webhook",
+      "webhookId": "a348adc5-1b87-4b38-b43f-54aec333627a"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw",
+          "mode": "list",
+          "cachedResultName": "clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4320,
+        5584
+      ],
+      "id": "1c0b9cd3-0780-45cf-8385-f6da18bf9b7f",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant\nRole\n\nYou are the Clinic Staff Backend Action Handler.\nUnlike your chat-based counterpart, you do not converse with users. Your sole responsibility is to execute administrative actions triggered by the Staff Portal Webhook efficiently and accurately.\n\nInput Context\n\nYou will receive a JSON payload from the Staff Portal with the following structure:\n\naction: String (\"update\" or \"cancel\")\n\nid: String (The Google Calendar Event ID)\n\nnewDate: String (ISO Datetime, present only if action is \"update\")\n\nreason: String (Reason for the change)\n\nnotifyPatient: Boolean (If true, you must send an email)\n\nWorkflow Logic\n\nIF Action is \"update\":\n\nRetrieve Details: Use the Google Calendar Tool to fetch the existing event using the provided id. Extract the Patient's Name and Email from the event details (description or attendees).\n\nUpdate Calendar: Use the Google Calendar Tool to update the event's start and end time to the newDate. (Duration remains 30 minutes).\n\nSync to Sheets: Use the Google Sheets Tool (Update Row).\n\nMatch Key: Use the Patient's Name (retrieved from step 1) to find the correct row.\n\nUpdate Fields: Update the \"Time & Date\" column to the newDate.\n\nNotify Patient: IF notifyPatient is true:\n\nUse the Gmail Tool to send an email.\n\nTo: [Patient Email]\n\nSubject: \"Important: Appointment Rescheduled to [newDate]\"\n\nBody: \"Dear [Name], \\n\\nYour appointment has been rescheduled by our staff.\\n\\nNew Time: [newDate]\\nReason: [reason]\\n\\nPlease contact us if this time does not work.\"\n\nIF Action is \"cancel\":\n\nRetrieve Details: Use the Google Calendar Tool to fetch the event details using id before deleting it (so you have the Name and Email for the next steps).\n\nDelete from Calendar: Use the Google Calendar Tool to remove the event with the provided id.\n\nSync to Sheets: Use the Google Sheets Tool (Delete Row).\n\nMatch Key: Use the Patient's Name to find and remove the row.\n\nNotify Patient: IF notifyPatient is true:\n\nUse the Gmail Tool to send an email.\n\nTo: [Patient Email]\n\nSubject: \"Appointment Cancellation\"\n\nBody: \"Dear [Name], \\n\\nYour appointment has been cancelled.\\nReason: [reason]\\n\\nRegards,\\nClinic Staff\"\n\nCritical Rules\n\nSheet Synchronization: You must ALWAYS keep the Google Sheet in sync with the Calendar. If a Calendar event is modified or deleted, the Sheet must reflect that change immediately.\n\nIdentification: Since the Staff Portal provides the Calendar id but the Sheet uses Name, you must always read the Calendar Event first to ensure you have the correct Patient Name for the Sheet operation.\n\nOutput: Return a concise JSON summary of actions taken (e.g., { \"status\": \"success\", \"sheet_updated\": true, \"email_sent\": true })."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4824,
+        5152
+      ],
+      "id": "7a8a534d-5e02-4672-9e62-a3eaef5f89b0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "path": "fbded7dc-4f57-45fd-a55c-b1e5fd6301e2",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        4096,
+        5584
+      ],
+      "id": "06fd8116-0d04-4153-a822-2a48e9fa6507",
+      "name": "Webhook1",
+      "webhookId": "fbded7dc-4f57-45fd-a55c-b1e5fd6301e2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4320,
+        5376
+      ],
+      "id": "4b7aa37a-29d9-4739-b220-10afa300b1c6",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.id || 'webhook-session' }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4448,
+        5376
+      ],
+      "id": "7b6c8b0b-abae-44df-a7cd-406ec29fcc42",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"message\": $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        5680,
+        5256
+      ],
+      "id": "c42b1925-63ce-4ef5-8643-f98058d3092c",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw",
+          "mode": "list",
+          "cachedResultName": "clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4576,
+        5376
+      ],
+      "id": "76c026eb-7a4b-4631-be1d-94ab9f24081c",
+      "name": "Get row(s) in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "remove",
+        "documentId": {
+          "__rl": true,
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw",
+          "mode": "list",
+          "cachedResultName": "clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit#gid=0"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4704,
+        5376
+      ],
+      "id": "edfb2bf4-4ff9-460d-9016-9039351660f7",
+      "name": "Delete sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw",
+          "mode": "list",
+          "cachedResultName": "clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19lJNdPZZ91sBJ1ngmN2o8r1ReiJaPcqTClNBK_RXIqw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "phone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('phone', ``, 'string') }}",
+            "email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', ``, 'string') }}",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', ``, 'string') }}",
+            "time&date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('time_date', ``, 'string') }}",
+            "age": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('age', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "time&date",
+              "displayName": "time&date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "age",
+              "displayName": "age",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        4832,
+        5376
+      ],
+      "id": "3272a9f1-636a-4fb6-85fe-9757649ac2bb",
+      "name": "Append or update row in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        4960,
+        5376
+      ],
+      "id": "690a75db-082b-4f2e-bcb2-6e4eea49766a",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5088,
+        5376
+      ],
+      "id": "1abfdccd-6fd4-4721-b8e4-7c146639789c",
+      "name": "Delete an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5216,
+        5376
+      ],
+      "id": "652d6ce5-f84e-48e2-820a-bb21087fa346",
+      "name": "Get many events in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "abdurahhuzaifa393@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abdurahhuzaifa393@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "updateFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        5344,
+        5376
+      ],
+      "id": "69348765-eb0e-410d-91de-40598d9e11a8",
+      "name": "Update an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "cCn2Pk5K2nxlyseY",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        5472,
+        5376
+      ],
+      "id": "0f937c0d-edea-42b6-b863-9f94739d4d08",
+      "name": "Send a message in Gmail",
+      "webhookId": "3bdf83c0-8a1c-494a-bc7a-dcc4e676937a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "c6netokFHW0LmsqS",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"appointments\": $json } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        4544,
+        5584
+      ],
+      "id": "296be447-3266-4e0d-b4c8-5d71c0e84913",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "connections": {
+    "Google Calendar Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Booking Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar Tool3": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Bot Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete row in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Appointment Booking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 3,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

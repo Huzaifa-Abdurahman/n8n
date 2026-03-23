@@ -1,0 +1,111 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "54639762-96c4-4aec-b15e-0b73f76ed28a",
+      "name": "Telegram Trigger",
+      "webhookId": "6f2ace59-bb47-4fad-81ea-6425290de582",
+      "credentials": {
+        "telegramApi": {
+          "id": "2bFwPTEbbM1G2sfy",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "59d8d923-fbdc-41a2-915a-8820848f42a4",
+              "leftValue": "={{ $json.message.from.id }}",
+              "rightValue": 6867276051,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "dc0cbaff-31ba-485f-ba15-817ba69bb93b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        176
+      ],
+      "id": "9cc01aa3-40e4-491f-8ff3-b085b198a237",
+      "name": "WhatsApp Trigger",
+      "webhookId": "f4edc9da-8910-440a-a361-1a6a3cc27604",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "wSFOePV79fjiWNY5",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

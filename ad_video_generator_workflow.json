@@ -1,0 +1,484 @@
+{
+  "name": "AI Ad Video Generator - Universal",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ad-generator",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Entry Point",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "webhookId": "ad-video-gen"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "input-type-url",
+              "leftValue": "={{ $json.body.inputType }}",
+              "rightValue": "url",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "switch-input-type",
+      "name": "Switch: Input Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.productUrl }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-scrape-url",
+      "name": "HTTP Request - Scrape Product URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract product information from scraped HTML\nconst html = $input.first().json.data;\n\n// Function to extract text between tags\nfunction extractText(html, tag) {\n  const regex = new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)</${tag}>`, 'gi');\n  const matches = html.match(regex);\n  if (matches && matches.length > 0) {\n    return matches[0].replace(/<[^>]*>/g, '').trim();\n  }\n  return '';\n}\n\n// Function to extract meta tags\nfunction extractMeta(html, property) {\n  const regex = new RegExp(`<meta[^>]*(?:property|name)=[\"']${property}[\"'][^>]*content=[\"']([^\"']*)[\"']`, 'i');\n  const match = html.match(regex);\n  if (match) return match[1];\n  \n  // Try reverse order\n  const regex2 = new RegExp(`<meta[^>]*content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']${property}[\"']`, 'i');\n  const match2 = html.match(regex2);\n  return match2 ? match2[1] : '';\n}\n\n// Function to extract first image\nfunction extractImage(html) {\n  // Try og:image first\n  let img = extractMeta(html, 'og:image');\n  if (img) return img;\n  \n  // Try twitter:image\n  img = extractMeta(html, 'twitter:image');\n  if (img) return img;\n  \n  // Try first img tag\n  const imgRegex = /<img[^>]*src=[\"']([^\"']*)[\"']/i;\n  const match = html.match(imgRegex);\n  return match ? match[1] : '';\n}\n\n// Extract information\nconst title = extractMeta(html, 'og:title') || \n              extractMeta(html, 'twitter:title') || \n              extractText(html, 'title') || \n              'Product';\n\nconst description = extractMeta(html, 'og:description') || \n                    extractMeta(html, 'twitter:description') || \n                    extractMeta(html, 'description') || \n                    'Amazing product';\n\nconst imageUrl = extractImage(html);\n\nreturn {\n  json: {\n    productTitle: title.substring(0, 200),\n    productDescription: description.substring(0, 500),\n    productImage: imageUrl,\n    source: 'url_scraping'\n  }\n};"
+      },
+      "id": "code-extract-product-info",
+      "name": "Code - Extract Product Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 180]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "title-assignment",
+              "name": "productTitle",
+              "value": "={{ $json.body.title }}",
+              "type": "string"
+            },
+            {
+              "id": "desc-assignment",
+              "name": "productDescription",
+              "value": "={{ $json.body.description }}",
+              "type": "string"
+            },
+            {
+              "id": "image-assignment",
+              "name": "productImage",
+              "value": "={{ $json.body.imageUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "source-assignment",
+              "name": "source",
+              "value": "manual_input",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-manual-input",
+      "name": "Set - Manual Input Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [680, 420]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-data-streams",
+      "name": "Merge - Combine Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// UNIVERSAL AD PROMPT GENERATOR\n// This creates highly effective ad prompts that work for ANY product\n\nconst product = $input.first().json;\nconst title = product.productTitle || 'Product';\nconst description = product.productDescription || '';\n\n// Analyze product type and characteristics\nfunction analyzeProduct(title, desc) {\n  const text = (title + ' ' + desc).toLowerCase();\n  \n  const categories = {\n    tech: /\\b(phone|laptop|computer|device|tech|digital|software|app|gadget|smart|ai|electronic)\\b/,\n    fashion: /\\b(clothing|fashion|wear|dress|shirt|shoes|style|apparel|outfit)\\b/,\n    food: /\\b(food|drink|beverage|eat|taste|delicious|restaurant|cafe|snack|meal)\\b/,\n    beauty: /\\b(beauty|cosmetic|skin|makeup|hair|cream|serum|fragrance)\\b/,\n    fitness: /\\b(fitness|gym|exercise|workout|health|training|sports|athletic)\\b/,\n    home: /\\b(home|furniture|decor|kitchen|bedroom|house|interior)\\b/,\n    service: /\\b(service|solution|platform|business|consulting|agency)\\b/,\n  };\n  \n  for (let [cat, regex] of Object.entries(categories)) {\n    if (regex.test(text)) return cat;\n  }\n  return 'general';\n}\n\nconst category = analyzeProduct(title, description);\n\n// UNIVERSAL AD FRAMEWORKS - Psychology-driven\nconst frameworks = [\n  // Problem-Solution (Universal)\n  `Create a dynamic 15-second video ad with this structure:\n\nOPENING (0-3s): Show a relatable problem or pain point (frustrated person, messy situation, or challenge)\nVISUAL HOOK: Use quick cuts, dramatic lighting\n\nSOLUTION REVEAL (3-8s): Introduce \"${title}\" with a satisfying transformation\nVISUAL: Product appears with glow/shine effect, smooth transition from problem to solution\nTEXT OVERLAY: \"${title}\" (bold, modern font)\n\nBENEFIT SHOWCASE (8-13s): Show the product in action with happy, satisfied users\nVISUAL: Bright, optimistic colors; people smiling and succeeding\nKEY FEATURES: Highlight 2-3 main benefits visually\n\nCALL-TO-ACTION (13-15s): Strong closing\nTEXT: \"Get Yours Today\" or \"Transform Your Life Now\"\nVISUAL: Product centered, pulsing gently, with purchase button or website\n\nSTYLE: Modern, energetic, professional\nMUSIC: Upbeat, trending sound\nCOLORS: Vibrant, attention-grabbing\nPACE: Fast cuts every 1-2 seconds`,\n\n  // Aspiration & Lifestyle (Universal)\n  `Create an aspirational 15-second video showcasing \"${title}\":\n\nOPENING (0-4s): Beautiful lifestyle shot - someone living their best life\nVISUAL: Golden hour lighting, cinematic slow-motion\nMOOD: Aspirational, dreamy, desirable\n\nPRODUCT INTEGRATION (4-9s): Seamlessly show \"${title}\" as part of this ideal lifestyle\nVISUAL: Product naturally integrated into the scene\nTEXT: \"${title}\" with elegant animation\nEMPHASIS: How it enhances life, not just what it is\n\nEMOTIONAL PAYOFF (9-13s): Show the emotional benefit - confidence, joy, satisfaction\nVISUAL: Close-up of satisfied smile, achievement moment\nCOLORS: Warm, inviting tones\n\nCALL-TO-ACTION (13-15s): \"Elevate Your Life\" or \"Join Thousands Who've Upgraded\"\nVISUAL: Product with subtle premium shimmer\n\nSTYLE: Cinematic, aspirational, premium feel\nMUSIC: Inspiring, emotional\nPACE: Smooth, confident`,\n\n  // Social Proof & FOMO (Universal)\n  `Create a viral-style 15-second ad for \"${title}\":\n\nOPENING HOOK (0-3s): \"Everyone's Talking About This...\"\nVISUAL: Montage of excited people, unboxing moments, reactions\nSTYLE: User-generated content feel, authentic\n\nCROWD VALIDATION (3-8s): Show multiple people using \"${title}\" successfully\nVISUAL: Split-screen of different users, ages, scenarios\nTEXT OVERLAYS: \"★★★★★ 50,000+ Reviews\" \"Sold Out 3 Times\" \"#1 Trending\"\nEMPHASIS: Social proof, popularity\n\nTRANSFORMATION (8-12s): Before/After or Results showcase\nVISUAL: Clear visual proof of value\nTEXT: Key benefit in 3-4 words\n\nURGENT CTA (12-15s): \"Limited Stock\" or \"Join The Movement\"\nVISUAL: Countdown timer or stock indicator\nCOLORS: Red/orange for urgency\n\nSTYLE: Energetic, authentic, social media native\nMUSIC: Trending viral sound\nPACE: Very fast, TikTok-style editing`,\n\n  // Story-Driven (Universal)\n  `Create a micro-story ad (15 seconds) for \"${title}\":\n\nCHARACTER MOMENT (0-4s): Show relatable character in everyday situation\nVISUAL: POV shot or close follow, intimate\nMOOD: Authentic, relatable\nSUBTLE PROBLEM: Hint at need or desire\n\nDISCOVERY (4-8s): Character discovers \"${title}\"\nVISUAL: Eyes light up, interest sparked\nTRANSITION: Smooth reveal of product\nTEXT: \"${title}\" appears organically\n\nTRANSFORMATION (8-13s): Character's life improves\nVISUAL: Montage of positive moments\nEMOTION: Joy, satisfaction, success\nCOLOR SHIFT: From muted to vibrant\n\nRESOLUTION (13-15s): Happy ending with product\nTEXT: \"Your Story Starts Here\" or \"Write Your Chapter\"\nVISUAL: Character confident, smiling\n\nSTYLE: Narrative, emotional, cinematic\nMUSIC: Emotional journey arc\nPACE: Builds momentum`\n];\n\n// Select best framework based on category\nlet selectedPrompt;\nif (category === 'tech' || category === 'service') {\n  selectedPrompt = frameworks[0]; // Problem-Solution\n} else if (category === 'fashion' || category === 'beauty') {\n  selectedPrompt = frameworks[1]; // Aspiration\n} else if (category === 'food' || category === 'fitness') {\n  selectedPrompt = frameworks[2]; // Social Proof\n} else {\n  selectedPrompt = frameworks[3]; // Story-Driven\n}\n\n// Add product-specific context\nconst contextEnhancement = `\\n\\nPRODUCT CONTEXT:\\nName: ${title}\\nDescription: ${description.substring(0, 200)}\\n\\nADAPTATION NOTES:\\n- Tailor scenes to match product category\\n- Use description to identify unique selling points\\n- Maintain emotional connection throughout\\n- Ensure brand consistency in colors and style\\n- Add product-specific visual metaphors\\n\\nTECHNICAL SPECS:\\n- Duration: Exactly 15 seconds\\n- Resolution: 1080x1920 (vertical) or 1920x1080 (horizontal)\\n- Format: MP4\\n- Style: Photorealistic with professional color grading\\n- Transitions: Smooth, modern\\n- Text: Sans-serif, high contrast, readable on mobile`;\n\nconst finalPrompt = selectedPrompt + contextEnhancement;\n\nreturn {\n  json: {\n    videoPrompt: finalPrompt,\n    productTitle: title,\n    productDescription: description,\n    detectedCategory: category,\n    frameworkUsed: category === 'tech' || category === 'service' ? 'Problem-Solution' :\n                    category === 'fashion' || category === 'beauty' ? 'Aspiration' :\n                    category === 'food' || category === 'fitness' ? 'Social Proof' : 'Story-Driven'\n  }\n};"
+      },
+      "id": "code-generate-prompt",
+      "name": "Code - Generate Universal Ad Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.aimlapi.com/v2/generate/video/luma-photon/generation",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "={{ $json.videoPrompt }}"
+            },
+            {
+              "name": "aspect_ratio",
+              "value": "16:9"
+            },
+            {
+              "name": "loop",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-luma-ai-video",
+      "name": "HTTP - Luma AI (Free Tier)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 200],
+      "notes": "Luma Photon - Free option via AIML API"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.runwayml.com/v1/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "prompt",
+              "value": "={{ $json.videoPrompt }}"
+            },
+            {
+              "name": "model",
+              "value": "gen3"
+            },
+            {
+              "name": "duration",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-runway-video",
+      "name": "HTTP - Runway ML (Backup)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 400],
+      "notes": "Runway Gen-3 - Backup option"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "video-success",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "if-video-ready",
+      "name": "IF - Video Generation Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1780, 300]
+    },
+    {
+      "parameters": {
+        "unit": "seconds",
+        "amount": 30
+      },
+      "id": "wait-for-generation",
+      "name": "Wait - Video Processing",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1780, 500],
+      "webhookId": "video-wait"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.status_url || $json.video_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "http-check-status",
+      "name": "HTTP - Check Video Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 500]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-final-video",
+      "name": "Merge - Final Video Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [2220, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"message\": \"Ad video generated successfully!\",\n  \"data\": {\n    \"productTitle\": $json.productTitle,\n    \"videoUrl\": $json.video_url || $json.output?.video_url,\n    \"thumbnailUrl\": $json.thumbnail_url || $json.output?.thumbnail_url,\n    \"category\": $json.detectedCategory,\n    \"framework\": $json.frameworkUsed,\n    \"generationTime\": $json.generation_time || \"~30 seconds\",\n    \"prompt\": $json.videoPrompt?.substring(0, 200) + \"...\"\n  }\n} }}",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "Webhook Response - Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2440, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"success\": false,\n  \"message\": \"Video generation in progress\",\n  \"data\": {\n    \"status\": \"processing\",\n    \"estimatedTime\": \"30-60 seconds\",\n    \"checkBackUrl\": $json.status_url\n  }\n} }}",
+        "responseCode": 202,
+        "options": {}
+      },
+      "id": "webhook-response-processing",
+      "name": "Webhook Response - Processing",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2000, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Entry Point": {
+      "main": [
+        [
+          {
+            "node": "Switch: Input Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch: Input Type": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Scrape Product URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set - Manual Input Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Scrape Product URL": {
+      "main": [
+        [
+          {
+            "node": "Code - Extract Product Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Extract Product Info": {
+      "main": [
+        [
+          {
+            "node": "Merge - Combine Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Manual Input Data": {
+      "main": [
+        [
+          {
+            "node": "Merge - Combine Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge - Combine Data": {
+      "main": [
+        [
+          {
+            "node": "Code - Generate Universal Ad Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Generate Universal Ad Prompt": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Luma AI (Free Tier)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP - Runway ML (Backup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Luma AI (Free Tier)": {
+      "main": [
+        [
+          {
+            "node": "IF - Video Generation Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Runway ML (Backup)": {
+      "main": [
+        [
+          {
+            "node": "IF - Video Generation Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Video Generation Check": {
+      "main": [
+        [
+          {
+            "node": "Merge - Final Video Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response - Processing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait - Video Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Video Processing": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Check Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Check Video Status": {
+      "main": [
+        [
+          {
+            "node": "Merge - Final Video Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge - Final Video Data": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-01-21T00:00:00.000Z",
+  "versionId": "1"
+}

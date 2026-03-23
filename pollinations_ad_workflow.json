@@ -1,0 +1,235 @@
+{
+  "name": "AI Ad Image Generator - Pollinations (FREE)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ad-generator",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-start",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "simple-ad-gen"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check-input",
+              "leftValue": "={{ $json.body.inputType }}",
+              "rightValue": "url",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-url-or-form",
+      "name": "IF URL or Form",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.productUrl }}",
+        "options": {}
+      },
+      "id": "get-url-content",
+      "name": "HTTP Request - Get URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [650, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $input.first().json.data;\n\nfunction extractMeta(html, property) {\n  const regex = new RegExp(`<meta[^>]*(?:property|name)=[\"']${property}[\"'][^>]*content=[\"']([^\"']*)[\"']`, 'i');\n  const match = html.match(regex);\n  if (match) return match[1];\n  const regex2 = new RegExp(`<meta[^>]*content=[\"']([^\"']*)[\"'][^>]*(?:property|name)=[\"']${property}[\"']`, 'i');\n  const match2 = html.match(regex2);\n  return match2 ? match2[1] : '';\n}\n\nfunction extractText(html, tag) {\n  const regex = new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)</${tag}>`, 'gi');\n  const matches = html.match(regex);\n  if (matches && matches.length > 0) {\n    return matches[0].replace(/<[^>]*>/g, '').trim();\n  }\n  return '';\n}\n\nconst title = extractMeta(html, 'og:title') || extractText(html, 'title') || 'Product';\nconst description = extractMeta(html, 'og:description') || extractMeta(html, 'description') || '';\nconst imageUrl = extractMeta(html, 'og:image') || '';\n\nreturn {\n  json: {\n    title: title.substring(0, 200),\n    description: description.substring(0, 500),\n    imageUrl: imageUrl\n  }\n};"
+      },
+      "id": "extract-from-url",
+      "name": "Extract Product Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-title",
+              "name": "title",
+              "value": "={{ $json.body.title }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-desc",
+              "name": "description",
+              "value": "={{ $json.body.description }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-image",
+              "name": "imageUrl",
+              "value": "={{ $json.body.imageUrl || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-form-data",
+      "name": "Set Form Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst title = data.title || 'Product';\nconst description = data.description || '';\n\nconst text = (title + ' ' + description).toLowerCase();\n\nlet category = 'general';\nif (/\\b(phone|laptop|computer|tech|software|app|smart)\\b/.test(text)) category = 'tech';\nelse if (/\\b(clothing|fashion|dress|style|wear)\\b/.test(text)) category = 'fashion';\nelse if (/\\b(food|restaurant|cafe|delicious|taste)\\b/.test(text)) category = 'food';\nelse if (/\\b(beauty|cosmetic|skin|makeup)\\b/.test(text)) category = 'beauty';\nelse if (/\\b(fitness|gym|workout|health)\\b/.test(text)) category = 'fitness';\n\n// Image-specific prompts (optimized for Pollinations.ai)\nconst prompts = {\n  tech: `Professional product photography of ${title}, modern tech gadget, sleek design, clean white background, studio lighting, high detail, 4K quality, sharp focus, minimalist composition, floating in space, subtle shadows, premium feel, photorealistic, commercial advertisement style`,\n\n  fashion: `High-fashion editorial photography of ${title}, elegant and stylish, professional model, luxury lifestyle, premium quality, golden hour lighting, soft bokeh background, Vogue magazine style, aspirational aesthetic, beautiful composition, 8K resolution, fashion photography masterpiece`,\n\n  food: `Professional food photography of ${title}, delicious and appetizing, steam rising, perfect plating, restaurant quality, mouth-watering presentation, vibrant colors, shallow depth of field, natural lighting, Instagram-worthy, commercial food advertisement, ultra detailed, 4K quality`,\n\n  beauty: `Luxury beauty product photography of ${title}, elegant and sophisticated, premium skincare aesthetic, soft diffused lighting, clean minimalist background, dewy fresh look, high-end cosmetics advertisement, pastel colors, professional studio quality, magazine-worthy, 8K resolution`,\n\n  fitness: `Dynamic fitness photography featuring ${title}, energetic and motivating, athletic lifestyle, action shot, gym environment or outdoor setting, healthy and strong aesthetic, vibrant colors, professional sports photography, inspiring composition, high quality, advertisement style`,\n\n  general: `Professional product advertisement photography of ${title}, premium quality, clean composition, perfect lighting, high detail, commercial style, attractive presentation, professional studio setup, sharp focus, vibrant colors, marketing campaign ready, 4K resolution, photorealistic`\n};\n\nconst selectedPrompt = prompts[category] || prompts.general;\n\n// Add description context if available\nlet finalPrompt = selectedPrompt;\nif (description && description.length > 10) {\n  finalPrompt += `. Product features: ${description.substring(0, 100)}`;\n}\n\n// URL encode the prompt for Pollinations.ai\nconst encodedPrompt = encodeURIComponent(finalPrompt);\n\nreturn {\n  json: {\n    prompt: finalPrompt,\n    encodedPrompt: encodedPrompt,\n    title: title,\n    description: description,\n    category: category\n  }\n};"
+      },
+      "id": "generate-prompt",
+      "name": "Generate AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://image.pollinations.ai/prompt/{{ $json.encodedPrompt }}?width=1024&height=1024&nologo=true&enhance=true",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "pollinations-image",
+      "name": "Pollinations AI - Generate Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Ad image generated successfully!\",\n  \"data\": {\n    \"productTitle\": \"{{ $('Generate AI Prompt').item.json.title }}\",\n    \"category\": \"{{ $('Generate AI Prompt').item.json.category }}\",\n    \"imageUrl\": \"https://image.pollinations.ai/prompt/{{ $('Generate AI Prompt').item.json.encodedPrompt }}?width=1024&height=1024&nologo=true&enhance=true\",\n    \"prompt\": \"{{ $('Generate AI Prompt').item.json.prompt }}\",\n    \"note\": \"Image generated using FREE Pollinations.ai - No API key required!\"\n  }\n}",
+        "options": {}
+      },
+      "id": "respond-success",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1450, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF URL or Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF URL or Form": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Get URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Get URL": {
+      "main": [
+        [
+          {
+            "node": "Extract Product Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Product Info": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Form Data": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Pollinations AI - Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pollinations AI - Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-01-21T00:00:00.000Z",
+  "versionId": "3"
+}

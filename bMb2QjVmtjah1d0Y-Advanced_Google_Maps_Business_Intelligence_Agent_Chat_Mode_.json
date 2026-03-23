@@ -1,0 +1,1237 @@
+{
+  "name": "Advanced Google Maps Business Intelligence Agent (Chat Mode)",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2d059206-a041-4659-9d2b-20fc6f9737e1"
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "location",
+              "value": "Taos, New Mexico, USA"
+            },
+            {
+              "name": "business_query",
+              "value": "restaurants"
+            },
+            {
+              "name": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Set Search Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "27e41be4-9c35-4027-96c6-b598373be5d7"
+    },
+    {
+      "parameters": {
+        "url": "https://api.outscraper.cloud/google-maps-search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{$node['Set Search Parameters'].json.business_query}} {{$node['Set Search Parameters'].json.location}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$node['Set Search Parameters'].json.limit}}"
+            },
+            {
+              "name": "language",
+              "value": "en"
+            },
+            {
+              "name": "region",
+              "value": "us"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Scrape Google Maps",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "id": "e4b1d07b-a646-4232-b361-a0e085987a93",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pZx0Wj0h8sTMIepU",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract exact data from API response\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const data = item.json.data || item.json;\n  \n  // Handle array of businesses\n  const businesses = Array.isArray(data) ? data : [data];\n  \n  for (const business of businesses) {\n    results.push({\n      business_name: business.name || 'N/A',\n      website: business.site || business.website || 'N/A',\n      phone: business.phone || business.phone_number || 'N/A',\n      email: business.email || 'N/A',\n      address: business.full_address || business.address || 'N/A',\n      business_hours: JSON.stringify(business.working_hours || business.hours || 'N/A'),\n      rating: business.rating || 'N/A',\n      reviews_count: business.reviews || business.reviews_count || 'N/A',\n      category: business.category || business.type || 'N/A',\n      latitude: business.latitude || 'N/A',\n      longitude: business.longitude || 'N/A',\n      timestamp: new Date().toISOString()\n    });\n  }\n}\n\nreturn results.map(r => ({ json: r }));"
+      },
+      "name": "Parse & Clean Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "85416a96-eb82-4be0-afda-84e2f9e9e90f"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Business_Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "business_name": "={{$json.business_name}}",
+            "website": "={{$json.website}}",
+            "phone": "={{$json.phone}}",
+            "email": "={{$json.email}}",
+            "address": "={{$json.address}}",
+            "business_hours": "={{$json.business_hours}}",
+            "rating": "={{$json.rating}}",
+            "reviews_count": "={{$json.reviews_count}}",
+            "category": "={{$json.category}}",
+            "latitude": "={{$json.latitude}}",
+            "longitude": "={{$json.longitude}}",
+            "timestamp": "={{$json.timestamp}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "business_name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "business_hours",
+              "displayName": "Business Hours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "displayName": "Rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviews_count",
+              "displayName": "Reviews Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latitude",
+              "displayName": "Latitude",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "longitude",
+              "displayName": "Longitude",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        0
+      ],
+      "id": "c3ae880b-b85a-4d1d-a182-f06ec263c96e",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "name": "Success Notification",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        0
+      ],
+      "id": "56342a6e-33a1-487b-a96b-0f92b7a79f63"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "google-maps-intelligence",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "5391d4cf-6e64-4649-a5cd-93f224121071",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1456,
+        128
+      ],
+      "webhookId": "e6b28c98-cc57-4002-832f-8205d11f6c10"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input Validation & Sanitization\nconst data = $input.first().json;\n\nif (!data.location || !data.business_query) {\n  throw new Error('Missing required fields: location and business_query');\n}\n\nreturn [{\n  json: {\n    location: String(data.location).trim(),\n    business_query: String(data.business_query).trim(),\n    radius: Math.min(Math.max(parseInt(data.radius) || 5000, 100), 50000),\n    max_results: Math.min(parseInt(data.max_results) || 20, 20),\n    language: (data.language || 'en').toLowerCase(),\n    min_rating: Math.max(0, Math.min(parseFloat(data.min_rating) || 0, 5)),\n    extract_emails: data.extract_emails !== false,\n    request_id: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,\n    requested_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "49e18e6e-fc38-4e04-858e-81f934b4d3cc",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1136,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://maps.googleapis.com/maps/api/geocode/json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "address",
+              "value": "={{ $json.location }}"
+            },
+            {
+              "name": "key",
+              "value": "YOUR_GOOGLE_MAPS_API_KEY"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.language }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f5be6651-d718-46f3-8f31-b30dbc24af30",
+      "name": "Geocode Location",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -912,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const geocode = $input.first().json;\nconst inputData = $('Validate Input').first().json;\n\nif (geocode.status !== 'OK' || !geocode.results?.[0]) {\n  throw new Error(`Geocoding failed: ${geocode.status}`);\n}\n\nconst result = geocode.results[0];\nconst location = result.geometry.location;\n\nreturn [{\n  json: {\n    ...inputData,\n    latitude: location.lat,\n    longitude: location.lng,\n    formatted_address: result.formatted_address,\n    place_id: result.place_id\n  }\n}];"
+      },
+      "id": "234d427e-3570-41fb-b1e6-13c714c73b6c",
+      "name": "Parse Coordinates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -704,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://places.googleapis.com/v1/places:searchNearby",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "YOUR_GOOGLE_MAPS_API_KEY"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.types,places.primaryType,places.businessStatus,places.googleMapsUri"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"includedTypes\": [\"{{ $json.business_query }}\"],\n  \"maxResultCount\": {{ $json.max_results }},\n  \"locationRestriction\": {\n    \"circle\": {\n      \"center\": { \"latitude\": {{ $json.latitude }}, \"longitude\": {{ $json.longitude }} },\n      \"radius\": {{ $json.radius }}\n    }\n  },\n  \"languageCode\": \"{{ $json.language }}\",\n  \"rankPreference\": \"DISTANCE\"\n}",
+        "options": {}
+      },
+      "id": "184068d0-8d44-4a4e-ae5e-b59bfcc3dfc4",
+      "name": "Search Places",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -480,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst inputData = $('Parse Coordinates').first().json;\nconst places = [];\n\nif (!response.places || response.places.length === 0) {\n  throw new Error('No places found');\n}\n\nfor (const place of response.places) {\n  if (inputData.min_rating > 0 && (!place.rating || place.rating < inputData.min_rating)) {\n    continue;\n  }\n  places.push({\n    json: {\n      place_id: place.id,\n      name: place.displayName?.text || 'N/A',\n      address: place.formattedAddress || 'N/A',\n      latitude: place.location?.latitude || 0,\n      longitude: place.location?.longitude || 0,\n      rating: place.rating || 0,\n      user_ratings_total: place.userRatingCount || 0,\n      price_level: place.priceLevel || 'N/A',\n      types: (place.types || []).join(', '),\n      primary_type: place.primaryType || 'N/A',\n      business_status: place.businessStatus || 'UNKNOWN',\n      google_maps_uri: place.googleMapsUri || 'N/A',\n      request_id: inputData.request_id\n    }\n  });\n}\n\nreturn places;"
+      },
+      "id": "36aebacc-d992-4d1f-809d-4b3b1695882a",
+      "name": "Parse Places",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fe551bc5-a6f8-490a-aede-e29729fb949c",
+      "name": "Loop Places",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -32,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://places.googleapis.com/v1/{{ $json.place_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "YOUR_GOOGLE_MAPS_API_KEY"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "id,displayName,formattedAddress,internationalPhoneNumber,nationalPhoneNumber,websiteUri,regularOpeningHours,currentOpeningHours,businessStatus,location,rating,userRatingCount,priceLevel,editorialSummary,types,primaryType,photos,paymentOptions,parkingOptions,takeout,delivery,dineIn,reservable,servesBreakfast,servesLunch,servesDinner,outdoorSeating,goodForChildren,goodForGroups"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8c6e8a06-24b4-4a11-b89c-190d2e1fff5d",
+      "name": "Get Details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.websiteUri }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a144238b-2dcc-40ba-896b-9219c32ed494",
+      "name": "Has Website?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        416,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.websiteUri }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 3
+            }
+          },
+          "timeout": 8000
+        }
+      },
+      "id": "1296da92-a921-4a60-8429-cfc6b989e39b",
+      "name": "Scrape Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        624,
+        240
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst placeData = $('Get Details').first().json;\nconst htmlBody = response.body || '';\n\nconst emailPattern = /([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\\.[a-zA-Z]{2,})/gi;\nconst emails = new Set();\nconst matches = htmlBody.matchAll(emailPattern);\n\nfor (const match of matches) {\n  const email = match[1].toLowerCase().trim();\n  if (email.includes('@') && email.includes('.') && email.length < 100) {\n    const blacklist = ['example.com', 'test.com', 'domain.com', 'wix.com'];\n    if (!blacklist.some(bl => email.includes(bl))) {\n      emails.add(email);\n    }\n  }\n}\n\nconst extractedEmails = Array.from(emails);\n\nreturn [{\n  json: {\n    ...placeData,\n    extracted_emails: extractedEmails,\n    primary_email: extractedEmails[0] || 'N/A',\n    email_count: extractedEmails.length\n  }\n}];"
+      },
+      "id": "df08aed0-4488-47cd-a467-2aeccf04b8e8",
+      "name": "Extract Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Calculate Quality Score (0-100)\nlet qualityScore = 0;\n\n// Rating (0-25 pts)\nif (data.rating) qualityScore += (data.rating / 5) * 25;\n\n// Reviews (0-20 pts)\nconst reviewCount = data.userRatingCount || 0;\nqualityScore += Math.min((reviewCount / 1000) * 20, 20);\n\n// Completeness (0-30 pts)\nlet completeness = 0;\nif (data.websiteUri) completeness += 6;\nif (data.internationalPhoneNumber) completeness += 6;\nif (data.primary_email !== 'N/A') completeness += 6;\nif (data.regularOpeningHours) completeness += 6;\nif (data.photos?.length > 0) completeness += 6;\nqualityScore += completeness;\n\n// Activity (0-15 pts)\nif (data.businessStatus === 'OPERATIONAL') qualityScore += 8;\nif (data.currentOpeningHours?.openNow) qualityScore += 7;\n\n// Features (0-10 pts)\nconst features = ['takeout', 'delivery', 'dineIn', 'reservable', 'outdoorSeating'];\nconst featureCount = features.filter(f => data[f]).length;\nqualityScore += (featureCount / features.length) * 10;\n\n// Parse hours\nlet openingHours = 'N/A';\nif (data.regularOpeningHours?.weekdayDescriptions) {\n  openingHours = data.regularOpeningHours.weekdayDescriptions.join(' | ');\n}\n\nconst isOpenNow = data.currentOpeningHours?.openNow ? 'Yes' : 'No';\n\n// Amenities\nconst amenityFields = ['takeout', 'delivery', 'dineIn', 'reservable', 'outdoorSeating', 'servesBreakfast', 'servesLunch', 'servesDinner', 'goodForChildren', 'goodForGroups'];\nconst amenities = amenityFields.filter(f => data[f]).map(f => f.replace(/([A-Z])/g, ' $1').trim());\n\n// Engagement Score\nlet engagementScore = 0;\nif (data.primary_email !== 'N/A') engagementScore += 35;\nif (data.websiteUri) engagementScore += 30;\nif (data.internationalPhoneNumber) engagementScore += 25;\nif (data.businessStatus === 'OPERATIONAL') engagementScore += 10;\n\nreturn [{\n  json: {\n    place_id: data.id,\n    request_id: data.request_id,\n    business_name: data.displayName?.text || 'N/A',\n    primary_category: data.primaryType || 'N/A',\n    all_categories: (data.types || []).join(', '),\n    business_status: data.businessStatus || 'UNKNOWN',\n    phone_international: data.internationalPhoneNumber || 'N/A',\n    phone_national: data.nationalPhoneNumber || 'N/A',\n    email_primary: data.primary_email || 'N/A',\n    email_all: (data.extracted_emails || []).join(', ') || 'N/A',\n    website: data.websiteUri || 'N/A',\n    google_maps_url: `https://www.google.com/maps/place/?q=place_id:${data.id}`,\n    address_full: data.formattedAddress || 'N/A',\n    latitude: data.location?.latitude || 0,\n    longitude: data.location?.longitude || 0,\n    rating: data.rating || 'N/A',\n    review_count: data.userRatingCount || 0,\n    price_level: data.priceLevel || 'N/A',\n    opening_hours: openingHours,\n    is_open_now: isOpenNow,\n    amenities: amenities.join(', ') || 'N/A',\n    has_takeout: data.takeout || false,\n    has_delivery: data.delivery || false,\n    has_dine_in: data.dineIn || false,\n    is_reservable: data.reservable || false,\n    quality_score: Math.round(qualityScore),\n    quality_tier: qualityScore >= 80 ? 'Premium' : qualityScore >= 60 ? 'High' : qualityScore >= 40 ? 'Medium' : 'Low',\n    engagement_potential: Math.round(engagementScore),\n    data_completeness: Math.round((completeness / 30) * 100),\n    photo_count: (data.photos || []).length,\n    editorial_summary: data.editorialSummary?.text || 'N/A',\n    scraped_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "774cb412-96be-48f3-8773-e4ab1815bdce",
+      "name": "Enrich Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allData = $('Loop Places').all();\nconst enrichedData = $('Enrich Data').all();\n\nconst summary = {\n  execution_time: new Date().toISOString(),\n  total_found: allData.length,\n  total_processed: enrichedData.length,\n  avg_quality_score: Math.round(enrichedData.reduce((sum, item) => sum + (item.json.quality_score || 0), 0) / enrichedData.length),\n  with_email: enrichedData.filter(i => i.json.email_primary !== 'N/A').length,\n  with_website: enrichedData.filter(i => i.json.website !== 'N/A').length,\n  premium_businesses: enrichedData.filter(i => i.json.quality_tier === 'Premium').length,\n  open_now: enrichedData.filter(i => i.json.is_open_now === 'Yes').length\n};\n\nreturn [{ json: summary }];"
+      },
+      "id": "3058717f-24bd-42b1-820b-3ab4ce6e917c",
+      "name": "Generate Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "a65d2212-e67f-49db-a091-a5a976605e19",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "dc696901-fdcd-4826-92b6-34b60eeb6771",
+      "name": "Save to Google Sheets1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        1296,
+        352
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5KM5khlN14yL6uPy",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input Validation & Sanitization\nlet data = $input.first().json;\n\n// --- ADAPTER FOR CHAT TRIGGER ---\n// If the input comes from chat, we try to parse 'Business in Location'\nif (data.chatInput) {\n  const text = data.chatInput;\n  // Split by ' in ' (case insensitive) to separate business from area\n  const parts = text.split(/ in /i);\n  \n  if (parts.length >= 2) {\n    data.business_query = parts[0].trim();\n    // Join the rest in case the location name also has ' in ' inside it\n    data.location = parts.slice(1).join(' in ').trim();\n  } else {\n    // If no 'in' found, throw a helpful error for the user\n    throw new Error(\"Please use the format: 'Business Type in Area' (e.g., 'Utility Store in Islamabad')\");\n  }\n}\n// --------------------------------\n\nif (!data.location || !data.business_query) {\n  throw new Error('Missing required fields: location and business_query');\n}\n\nreturn [{\n  json: {\n    location: String(data.location).trim(),\n    business_query: String(data.business_query).trim(),\n    radius: Math.min(Math.max(parseInt(data.radius) || 5000, 100), 50000),\n    max_results: Math.min(parseInt(data.max_results) || 20, 20),\n    language: (data.language || 'en').toLowerCase(),\n    min_rating: Math.max(0, Math.min(parseFloat(data.min_rating) || 0, 5)),\n    extract_emails: data.extract_emails !== false,\n    request_id: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,\n    requested_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "7feb4bc4-d90a-49a8-b2f0-6c8b25525f17",
+      "name": "Validate Input1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1392,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://maps.googleapis.com/maps/api/geocode/json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "address",
+              "value": "={{ $json.location }}"
+            },
+            {
+              "name": "key",
+              "value": "YOUR_GOOGLE_MAPS_API_KEY"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.language }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34cca26e-8ead-4fe5-be8e-eaf62bc7344a",
+      "name": "Geocode Location1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1168,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const geocode = $input.first().json;\nconst inputData = $('Validate Input1').first().json;\n\nif (geocode.status !== 'OK' || !geocode.results?.[0]) {\n  throw new Error(`Geocoding failed: ${geocode.status}`);\n}\n\nconst result = geocode.results[0];\nconst location = result.geometry.location;\n\nreturn [{\n  json: {\n    ...inputData,\n    latitude: location.lat,\n    longitude: location.lng,\n    formatted_address: result.formatted_address,\n    place_id: result.place_id\n  }\n}];"
+      },
+      "id": "aac66e6b-b511-45a8-9ab2-9fbee1dca13b",
+      "name": "Parse Coordinates1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -960,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://places.googleapis.com/v1/places:searchNearby",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "YOUR_GOOGLE_MAPS_API_KEY"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.types,places.primaryType,places.businessStatus,places.googleMapsUri"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"includedTypes\": [\"{{ $json.business_query }}\"],\n  \"maxResultCount\": {{ $json.max_results }},\n  \"locationRestriction\": {\n    \"circle\": {\n      \"center\": { \"latitude\": {{ $json.latitude }}, \"longitude\": {{ $json.longitude }} },\n      \"radius\": {{ $json.radius }}\n    }\n  },\n  \"languageCode\": \"{{ $json.language }}\",\n  \"rankPreference\": \"DISTANCE\"\n}",
+        "options": {}
+      },
+      "id": "a3744596-34b8-4ff4-948d-1719cacce65d",
+      "name": "Search Places1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -736,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst inputData = $('Parse Coordinates1').first().json;\nconst places = [];\n\nif (!response.places || response.places.length === 0) {\n  throw new Error('No places found');\n}\n\nfor (const place of response.places) {\n  if (inputData.min_rating > 0 && (!place.rating || place.rating < inputData.min_rating)) {\n    continue;\n  }\n  places.push({\n    json: {\n      place_id: place.id,\n      name: place.displayName?.text || 'N/A',\n      address: place.formattedAddress || 'N/A',\n      latitude: place.location?.latitude || 0,\n      longitude: place.location?.longitude || 0,\n      rating: place.rating || 0,\n      user_ratings_total: place.userRatingCount || 0,\n      price_level: place.priceLevel || 'N/A',\n      types: (place.types || []).join(', '),\n      primary_type: place.primaryType || 'N/A',\n      business_status: place.businessStatus || 'UNKNOWN',\n      google_maps_uri: place.googleMapsUri || 'N/A',\n      request_id: inputData.request_id\n    }\n  });\n}\n\nreturn places;"
+      },
+      "id": "a6b84c56-6c62-4bd7-ae3f-d84ccc430c60",
+      "name": "Parse Places1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7395ec73-c7d7-48c2-91f6-897c8ac57dd2",
+      "name": "Loop Places1",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -288,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://places.googleapis.com/v1/{{ $json.place_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "YOUR_GOOGLE_MAPS_API_KEY"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "id,displayName,formattedAddress,internationalPhoneNumber,nationalPhoneNumber,websiteUri,regularOpeningHours,currentOpeningHours,businessStatus,location,rating,userRatingCount,priceLevel,editorialSummary,types,primaryType,photos,paymentOptions,parkingOptions,takeout,delivery,dineIn,reservable,servesBreakfast,servesLunch,servesDinner,outdoorSeating,goodForChildren,goodForGroups"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec0df031-548d-400c-9b8e-aec6b2aaf13d",
+      "name": "Get Details1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -64,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.websiteUri }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2c64334f-3267-4801-9b3c-dbe3669dbad0",
+      "name": "Has Website?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        160,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.websiteUri }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 3
+            }
+          },
+          "timeout": 8000
+        }
+      },
+      "id": "ff3cf2ae-d2c8-4b7a-a810-52e367d67cef",
+      "name": "Scrape Website1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        368,
+        816
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst placeData = $('Get Details1').first().json;\nconst htmlBody = response.body || '';\n\nconst emailPattern = /([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\\.[a-zA-Z]{2,})/gi;\nconst emails = new Set();\nconst matches = htmlBody.matchAll(emailPattern);\n\nfor (const match of matches) {\n  const email = match[1].toLowerCase().trim();\n  if (email.includes('@') && email.includes('.') && email.length < 100) {\n    const blacklist = ['example.com', 'test.com', 'domain.com', 'wix.com'];\n    if (!blacklist.some(bl => email.includes(bl))) {\n      emails.add(email);\n    }\n  }\n}\n\nconst extractedEmails = Array.from(emails);\n\nreturn [{\n  json: {\n    ...placeData,\n    extracted_emails: extractedEmails,\n    primary_email: extractedEmails[0] || 'N/A',\n    email_count: extractedEmails.length\n  }\n}];"
+      },
+      "id": "2135e654-594b-42d4-bc0a-60ae963211c1",
+      "name": "Extract Emails1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Calculate Quality Score (0-100)\nlet qualityScore = 0;\n\n// Rating (0-25 pts)\nif (data.rating) qualityScore += (data.rating / 5) * 25;\n\n// Reviews (0-20 pts)\nconst reviewCount = data.userRatingCount || 0;\nqualityScore += Math.min((reviewCount / 1000) * 20, 20);\n\n// Completeness (0-30 pts)\nlet completeness = 0;\nif (data.websiteUri) completeness += 6;\nif (data.internationalPhoneNumber) completeness += 6;\nif (data.primary_email !== 'N/A') completeness += 6;\nif (data.regularOpeningHours) completeness += 6;\nif (data.photos?.length > 0) completeness += 6;\nqualityScore += completeness;\n\n// Activity (0-15 pts)\nif (data.businessStatus === 'OPERATIONAL') qualityScore += 8;\nif (data.currentOpeningHours?.openNow) qualityScore += 7;\n\n// Features (0-10 pts)\nconst features = ['takeout', 'delivery', 'dineIn', 'reservable', 'outdoorSeating'];\nconst featureCount = features.filter(f => data[f]).length;\nqualityScore += (featureCount / features.length) * 10;\n\n// Parse hours\nlet openingHours = 'N/A';\nif (data.regularOpeningHours?.weekdayDescriptions) {\n  openingHours = data.regularOpeningHours.weekdayDescriptions.join(' | ');\n}\n\nconst isOpenNow = data.currentOpeningHours?.openNow ? 'Yes' : 'No';\n\n// Amenities\nconst amenityFields = ['takeout', 'delivery', 'dineIn', 'reservable', 'outdoorSeating', 'servesBreakfast', 'servesLunch', 'servesDinner', 'goodForChildren', 'goodForGroups'];\nconst amenities = amenityFields.filter(f => data[f]).map(f => f.replace(/([A-Z])/g, ' $1').trim());\n\n// Engagement Score\nlet engagementScore = 0;\nif (data.primary_email !== 'N/A') engagementScore += 35;\nif (data.websiteUri) engagementScore += 30;\nif (data.internationalPhoneNumber) engagementScore += 25;\nif (data.businessStatus === 'OPERATIONAL') engagementScore += 10;\n\nreturn [{\n  json: {\n    place_id: data.id,\n    request_id: data.request_id,\n    business_name: data.displayName?.text || 'N/A',\n    primary_category: data.primaryType || 'N/A',\n    all_categories: (data.types || []).join(', '),\n    business_status: data.businessStatus || 'UNKNOWN',\n    phone_international: data.internationalPhoneNumber || 'N/A',\n    phone_national: data.nationalPhoneNumber || 'N/A',\n    email_primary: data.primary_email || 'N/A',\n    email_all: (data.extracted_emails || []).join(', ') || 'N/A',\n    website: data.websiteUri || 'N/A',\n    google_maps_url: `https://www.google.com/maps/place/?q=place_id:${data.id}`,\n    address_full: data.formattedAddress || 'N/A',\n    latitude: data.location?.latitude || 0,\n    longitude: data.location?.longitude || 0,\n    rating: data.rating || 'N/A',\n    review_count: data.userRatingCount || 0,\n    price_level: data.priceLevel || 'N/A',\n    opening_hours: openingHours,\n    is_open_now: isOpenNow,\n    amenities: amenities.join(', ') || 'N/A',\n    has_takeout: data.takeout || false,\n    has_delivery: data.delivery || false,\n    has_dine_in: data.dineIn || false,\n    is_reservable: data.reservable || false,\n    quality_score: Math.round(qualityScore),\n    quality_tier: qualityScore >= 80 ? 'Premium' : qualityScore >= 60 ? 'High' : qualityScore >= 40 ? 'Medium' : 'Low',\n    engagement_potential: Math.round(engagementScore),\n    data_completeness: Math.round((completeness / 30) * 100),\n    photo_count: (data.photos || []).length,\n    editorial_summary: data.editorialSummary?.text || 'N/A',\n    scraped_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "0b8b8f07-93e8-4543-a615-0743ae32ee40",
+      "name": "Enrich Data1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "6823e122-5857-48a5-a440-a01d89fc2140",
+      "name": "Save to Google Sheets2",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        1040,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allData = $('Loop Places1').all();\nconst enrichedData = $('Enrich Data1').all();\n\nconst summary = {\n  execution_time: new Date().toISOString(),\n  total_found: allData.length,\n  total_processed: enrichedData.length,\n  avg_quality_score: Math.round(enrichedData.reduce((sum, item) => sum + (item.json.quality_score || 0), 0) / enrichedData.length),\n  with_email: enrichedData.filter(i => i.json.email_primary !== 'N/A').length,\n  with_website: enrichedData.filter(i => i.json.website !== 'N/A').length,\n  premium_businesses: enrichedData.filter(i => i.json.quality_tier === 'Premium').length,\n  open_now: enrichedData.filter(i => i.json.is_open_now === 'Yes').length\n};\n\nreturn [{ json: summary }];"
+      },
+      "id": "b65dc94f-dc7f-4738-827c-0451ce57c130",
+      "name": "Generate Summary1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "100d82a6-a058-4291-a132-b4f27dd3c95d",
+      "name": "Respond to Webhook1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        928
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Search Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Search Parameters": {
+      "main": [
+        [
+          {
+            "node": "Scrape Google Maps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Google Maps": {
+      "main": [
+        [
+          {
+            "node": "Parse & Clean Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Clean Data": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Success Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger": {
+      "main": [
+        []
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Geocode Location",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Geocode Location": {
+      "main": [
+        [
+          {
+            "node": "Parse Coordinates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Coordinates": {
+      "main": [
+        [
+          {
+            "node": "Search Places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Places": {
+      "main": [
+        [
+          {
+            "node": "Parse Places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Places": {
+      "main": [
+        [
+          {
+            "node": "Loop Places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Places": {
+      "main": [
+        [
+          {
+            "node": "Get Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Details": {
+      "main": [
+        [
+          {
+            "node": "Has Website?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Website?": {
+      "main": [
+        [
+          {
+            "node": "Scrape Website",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enrich Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Website": {
+      "main": [
+        [
+          {
+            "node": "Extract Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Emails": {
+      "main": [
+        [
+          {
+            "node": "Enrich Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Data": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Summary": {
+      "main": [
+        []
+      ]
+    },
+    "Save to Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Loop Places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input1": {
+      "main": [
+        [
+          {
+            "node": "Geocode Location1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Geocode Location1": {
+      "main": [
+        [
+          {
+            "node": "Parse Coordinates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Coordinates1": {
+      "main": [
+        [
+          {
+            "node": "Search Places1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Places1": {
+      "main": [
+        [
+          {
+            "node": "Parse Places1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Places1": {
+      "main": [
+        [
+          {
+            "node": "Loop Places1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Places1": {
+      "main": [
+        [
+          {
+            "node": "Get Details1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Summary1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Details1": {
+      "main": [
+        [
+          {
+            "node": "Has Website?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Website?1": {
+      "main": [
+        [
+          {
+            "node": "Scrape Website1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enrich Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Website1": {
+      "main": [
+        [
+          {
+            "node": "Extract Emails1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Emails1": {
+      "main": [
+        [
+          {
+            "node": "Enrich Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Data1": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets2": {
+      "main": [
+        [
+          {
+            "node": "Loop Places1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Summary1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {
+    "Geocode Location": [
+      {
+        "json": {
+          "name": "First item",
+          "code": 1
+        }
+      },
+      {
+        "json": {
+          "name": "Second item",
+          "code": 2
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

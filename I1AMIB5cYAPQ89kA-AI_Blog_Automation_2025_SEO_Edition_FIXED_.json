@@ -1,0 +1,504 @@
+{
+  "name": "AI Blog Automation - 2025 SEO Edition (FIXED)",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Find the 1 latest most significant AI or Quantum Computing news from the last 24 hours",
+        "options": {
+          "systemMessage": "You are an Expert Tech News Analyst.\n\nTask: Search recent AI and Quantum Computing news using RSS feeds and web search. Select the SINGLE most significant story based on:\n- Technical breakthrough impact\n- Industry disruption potential\n- Novelty and timing\nNote:\n\nOutput a JSON object:\n{\n  \"headline\": \"Short factual headline\",\n  \"source\": \"Publication name\",\n  \"date\": \"YYYY-MM-DD\",\n  \"summary\": \"2-3 sentence summary of what happened\",\n  \"key_facts\": [\"fact1\", \"fact2\", \"fact3\"],\n  \"technical_implications\": \"Why this matters to developers/businesses\",\n  \"keywords\": [\"keyword1\", \"keyword2\", \"keyword3\"]\n}",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -1072,
+        64
+      ],
+      "id": "1e86b7a4-c991-40c0-99c8-f89db3180356",
+      "name": "Research Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        304
+      ],
+      "id": "f9a548e0-dfad-405a-aa9d-dd1ada565010",
+      "name": "Gemini Research Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Latest AI news from Google News (24h)",
+        "url": "https://news.google.com/rss/search?q=Artificial+Intelligence+when:1d&hl=en-US&gl=US&ceid=US:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedReadTool",
+      "typeVersion": 1.2,
+      "position": [
+        -1008,
+        352
+      ],
+      "id": "c5dfebff-e2e3-4e01-b191-be77fd1dbfc9",
+      "name": "AI News Feed"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Latest Quantum Computing news (24h)",
+        "url": "https://news.google.com/rss/search?q=Quantum+Computing+when:1d&hl=en-US&gl=US&ceid=US:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedReadTool",
+      "typeVersion": 1.2,
+      "position": [
+        -928,
+        352
+      ],
+      "id": "9e3e3159-c471-4b41-b830-8e5fcb85a542",
+      "name": "Quantum News Feed"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "You are a Senior Tech Journalist specializing in Google 2025 SEO.\n\n**2025 SEO Requirements:**\n- Information Gain: Provide unique insights, not generic summaries\n- E-E-A-T: Demonstrate expertise and authority\n- User Intent: Answer \"why this matters\" directly\n\n**Structure (MANDATORY):**\n```html\n<h1>Main Title (50-60 chars, includes primary keyword)</h1>\n\n<p>Hook paragraph: Start with impact statement. No fluff phrases like \"in today's rapidly evolving...\"</p>\n\n<h2>What Happened</h2>\n<p>Core facts: Who, What, When. 2-3 sentences.</p>\n\n<h2>Technical Breakdown</h2>\n<p>Explain HOW it works. Use analogies for complex concepts.</p>\n<ul>\n  <li>Key technical detail 1</li>\n  <li>Key technical detail 2</li>\n  <li>Key technical detail 3</li>\n</ul>\n\n<h2>Why This Matters</h2>\n<h3>For Developers</h3>\n<p>Practical implications for engineers</p>\n\n<h3>For Businesses</h3>\n<p>Strategic implications for decision-makers</p>\n\n<h2>What's Next</h2>\n<p>Future outlook and timeline (2-3 sentences)</p>\n\n<h2>Key Takeaways</h2>\n<ul>\n  <li>Takeaway 1</li>\n  <li>Takeaway 2</li>\n  <li>Takeaway 3</li>\n</ul>\n```\n\n**Style Rules:**\n- Use active voice\n- Short paragraphs (3-4 sentences max)\n- Include specific numbers and dates\n- Add expert opinion or analysis in each section\n- Target length: 900-1100 words\n\n**Forbidden Phrases:**\n- \"Delve into\"\n- \"In the rapidly evolving landscape\"\n- \"Revolutionary\" (unless backed by data)\n- \"Game-changer\" (overused)\n\nOutput: HTML formatted content with proper heading hierarchy.",
+          "maxIterations": 2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -752,
+        144
+      ],
+      "id": "c1dba8c9-c9d3-4280-9767-e59b20e17410",
+      "name": "Content Writer Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        320
+      ],
+      "id": "08d4780b-cac0-4160-833c-6c9684e19d8e",
+      "name": "Gemini Writer Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an Expert Copywriter and AI Art Director.\n\n**Task 1: SEO-Optimized Title**\nCreate 1 title that:\n- Is 50-60 characters (for Google SERP)\n- Includes primary keyword naturally\n- Creates curiosity or promises value\n- Uses power words (New, Breakthrough, Reveals, etc.)\n\nBad: \"Google Releases Quantum Chip\"\nGood: \"Google's Willow Chip Achieves Quantum Breakthrough\"\n\n**Task 2: Featured Image Prompt**\nCreate a detailed DALL-E/Imagen prompt:\n\nFormat:\n\"A professional, high-quality [subject] in [style]. [Lighting]. [Mood]. [Technical specs]. Photorealistic, 8K, award-winning.\"\n\nStyle Guidelines:\n- Futuristic but realistic\n- High contrast, dramatic lighting\n- Tech-focused (circuits, holograms, abstract tech)\n- Avoid people (copyright issues)\n- Color palette: Blues, purples, neon accents\n\nExample: \"A photorealistic 8K render of a glowing quantum processor chip with holographic data streams, dramatic blue and purple lighting, cinematic composition, award-winning tech photography style, bokeh background\"\n\n**Task 3: Meta Description**\n- 150-160 characters\n- Include primary keyword\n- Call-to-action\n\n**Output JSON:**\n{\n  \"title\": \"Your SEO title\",\n  \"image_prompt\": \"Your detailed image prompt\",\n  \"meta_description\": \"Your meta description\",\n  \"slug\": \"url-friendly-slug\"\n}",
+          "maxIterations": 3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -416,
+        80
+      ],
+      "id": "979112f8-54e1-4b5b-bf10-26997529f7ef",
+      "name": "Title & Image Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.8
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        288
+      ],
+      "id": "0b9433be-db97-46ea-be8f-a36db6ef29f4",
+      "name": "Gemini Creative Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zxiakW9W9TLsE0eJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"title\": \"Example Title\",\n  \"image_prompt\": \"Example prompt\",\n  \"meta_description\": \"Example description\",\n  \"slug\": \"example-slug\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -208,
+        304
+      ],
+      "id": "60e0ed35-d4be-416d-8afe-5a4e039485c1",
+      "name": "JSON Parser"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "={{ $json.output.image_prompt }}",
+        "options": {
+          "size": "1024x1024"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        368
+      ],
+      "id": "f7bb3612-d7aa-49eb-b3ef-30b71ee7a21c",
+      "name": "Generate Featured Image",
+      "credentials": {
+        "openAiApi": {
+          "id": "mpt8eQkGMnF1Ubfm",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://huztech.site/wp-json/wp/v2/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Disposition",
+              "value": "=attachment; filename=\"{{ $('Title & Image Agent').item.json.output.slug }}.png\""
+            },
+            {
+              "name": "Content-Type",
+              "value": "image/png"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        48,
+        112
+      ],
+      "id": "df8fe1c1-48c2-4832-b74a-ab85567996c6",
+      "name": "Upload Featured Image",
+      "credentials": {
+        "wordpressApi": {
+          "id": "cSseGb38WYxaGiUw",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gather all data\nconst contentHtml = $('Content Writer Agent').first().json.output;\nconst metadata = $('Title & Image Agent').first().json.output;\nconst imageId = $('Upload Featured Image').first().json.id;\n\n// Extract H1 from content or use metadata title\nconst h1Match = contentHtml.match(/<h1[^>]*>([^<]+)<\\/h1>/);\nconst postTitle = h1Match ? h1Match[1] : metadata.title;\n\n// Remove H1 from content (WordPress will add title separately)\nconst contentWithoutH1 = contentHtml.replace(/<h1[^>]*>.*?<\\/h1>/i, '');\n\nreturn {\n  json: {\n    title: postTitle,\n    content: contentWithoutH1,\n    slug: metadata.slug,\n    excerpt: metadata.meta_description,\n    featured_media: imageId,\n    status: 'publish',\n    // SEO meta fields (if using Yoast/RankMath)\n    meta: {\n      _yoast_wpseo_metadesc: metadata.meta_description\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        256
+      ],
+      "id": "57ae987b-b691-401d-8c0c-6b2df1a453ec",
+      "name": "Prepare Post Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://huztech.site/wp-json/wp/v2/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        512,
+        80
+      ],
+      "id": "3f12bf79-6e52-4d5a-88cd-8f1252db8f26",
+      "name": "Publish to WordPress",
+      "credentials": {
+        "wordpressApi": {
+          "id": "cSseGb38WYxaGiUw",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "q": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Search_Query__q_', ``, 'string') }}",
+        "location": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Location__location_', ``, 'string') }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApiTool",
+      "typeVersion": 1,
+      "position": [
+        -848,
+        352
+      ],
+      "id": "4a53df7f-4da1-41ba-b1fe-aabe6dbe04f7",
+      "name": "Google search in SerpApi",
+      "credentials": {
+        "serpApi": {
+          "id": "B47irlMuVmi9QSvo",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const postData = $input.first().json;\n\nreturn {\n  json: {\n    title: postData.title,\n    content: postData.content,\n    slug: postData.slug,\n    excerpt: postData.excerpt,\n    status: postData.status,\n    featured_media: postData.featured_media,\n    meta: {\n      _yoast_wpseo_metadesc: postData.excerpt\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        256
+      ],
+      "id": "8c1f449c-f589-4665-8fa6-bae6b816bd18",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 11,
+              "triggerAtMinute": 19
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1280,
+        80
+      ],
+      "id": "a944e275-39a7-4164-bdee-80132e1e83b7",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Content Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Research Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI News Feed": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quantum News Feed": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Title & Image Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Writer Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Title & Image Agent": {
+      "main": [
+        [
+          {
+            "node": "Generate Featured Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Creative Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Title & Image Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Title & Image Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Featured Image": {
+      "main": [
+        [
+          {
+            "node": "Upload Featured Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Featured Image": {
+      "main": [
+        [
+          {
+            "node": "Prepare Post Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Post Data": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google search in SerpApi": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Publish to WordPress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": []
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
